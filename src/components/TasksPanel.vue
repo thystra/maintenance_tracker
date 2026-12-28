@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import type { Component, MaintenanceForecastItem, Meter, WorkDefinition, WorkGroup } from '../types.ts'
 
-import { mdiDeleteOutline, mdiPencilOutline, mdiPlus, mdiWrenchOutline } from '@mdi/js'
+import { mdiDeleteOutline, mdiPaperclip, mdiPencilOutline, mdiPlus, mdiWrenchOutline } from '@mdi/js'
 import { computed, ref } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -14,6 +14,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcListItem from '@nextcloud/vue/components/NcListItem'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import ConfirmDialog from './ConfirmDialog.vue'
+import EvidencePanel from './EvidencePanel.vue'
 import StateBadge from './StateBadge.vue'
 import TaskFormDialog from './TaskFormDialog.vue'
 import { errorMessage, forecastLabel, scheduleLabel } from '../format.ts'
@@ -36,6 +37,7 @@ const editing = ref<WorkDefinition | null>(null)
 const removing = ref<WorkDefinition | null>(null)
 const busy = ref(false)
 const error = ref('')
+const filesFor = ref<string | null>(null)
 
 const active = computed(() => props.definitions.filter((definition) => definition.status !== 'retired'))
 const stateOf = (uuid: string) => props.forecast.find((item) => item.definition.uuid === uuid)?.forecast.state ?? null
@@ -89,38 +91,51 @@ async function remove(): Promise<void> {
 			{{ t('maintenance_tracker', 'No tasks yet. Add one, or apply a maintenance profile on the Setup tab to get a recommended set.') }}
 		</p>
 		<ul class="list">
-			<NcListItem
-				v-for="definition in active"
-				:key="definition.uuid"
-				:name="definition.title"
-				:forceDisplayActions="true">
-				<template #subname>
-					{{ [scheduleLabel(definition.schedule), componentName(definition.componentUuid), groupName(definition.groupUuid)].filter(Boolean).join(' · ') }}
-				</template>
-				<template #details>
-					<StateBadge v-if="stateOf(definition.uuid)" :state="stateOf(definition.uuid) ?? ''" :label="forecastLabel(stateOf(definition.uuid) ?? 'unscheduled')" />
-				</template>
-				<template #actions>
-					<NcActionButton v-if="can.log" closeAfterClick @click="emit('log', definition.uuid)">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiWrenchOutline" />
-						</template>
-						{{ t('maintenance_tracker', 'Log as done') }}
-					</NcActionButton>
-					<NcActionButton v-if="can.manageInventory" closeAfterClick @click="edit(definition)">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiPencilOutline" />
-						</template>
-						{{ t('maintenance_tracker', 'Edit') }}
-					</NcActionButton>
-					<NcActionButton v-if="can.manageInventory" closeAfterClick @click="removing = definition">
-						<template #icon>
-							<NcIconSvgWrapper :path="mdiDeleteOutline" />
-						</template>
-						{{ t('maintenance_tracker', 'Delete') }}
-					</NcActionButton>
-				</template>
-			</NcListItem>
+			<template v-for="definition in active" :key="definition.uuid">
+				<NcListItem
+					:name="definition.title"
+					:forceDisplayActions="true">
+					<template #subname>
+						{{ [scheduleLabel(definition.schedule), componentName(definition.componentUuid), groupName(definition.groupUuid)].filter(Boolean).join(' · ') }}
+					</template>
+					<template #details>
+						<StateBadge v-if="stateOf(definition.uuid)" :state="stateOf(definition.uuid) ?? ''" :label="forecastLabel(stateOf(definition.uuid) ?? 'unscheduled')" />
+					</template>
+					<template #actions>
+						<NcActionButton closeAfterClick @click="filesFor = filesFor === definition.uuid ? null : definition.uuid">
+							<template #icon>
+								<NcIconSvgWrapper :path="mdiPaperclip" />
+							</template>
+							{{ t('maintenance_tracker', 'Manuals and files') }}
+						</NcActionButton>
+						<NcActionButton v-if="can.log" closeAfterClick @click="emit('log', definition.uuid)">
+							<template #icon>
+								<NcIconSvgWrapper :path="mdiWrenchOutline" />
+							</template>
+							{{ t('maintenance_tracker', 'Log as done') }}
+						</NcActionButton>
+						<NcActionButton v-if="can.manageInventory" closeAfterClick @click="edit(definition)">
+							<template #icon>
+								<NcIconSvgWrapper :path="mdiPencilOutline" />
+							</template>
+							{{ t('maintenance_tracker', 'Edit') }}
+						</NcActionButton>
+						<NcActionButton v-if="can.manageInventory" closeAfterClick @click="removing = definition">
+							<template #icon>
+								<NcIconSvgWrapper :path="mdiDeleteOutline" />
+							</template>
+							{{ t('maintenance_tracker', 'Delete') }}
+						</NcActionButton>
+					</template>
+				</NcListItem>
+				<li v-if="filesFor === definition.uuid" class="files">
+					<EvidencePanel
+						targetType="work_definition"
+						:targetUuid="definition.uuid"
+						:assetUuid="assetUuid"
+						compact />
+				</li>
+			</template>
 		</ul>
 		<TaskFormDialog
 			v-model:open="formOpen"
@@ -154,6 +169,18 @@ async function remove(): Promise<void> {
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+
+.files {
+	margin: 0 0 8px 12px;
+	padding: 0;
+	list-style: none;
+}
+
+@media (max-width: 640px) {
+	.files {
+		margin-inline-start: 0;
+	}
 }
 
 .muted {

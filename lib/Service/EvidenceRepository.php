@@ -129,6 +129,32 @@ final class EvidenceRepository {
 		return $q->executeStatement() === 1;
 	}
 
+	/**
+	 * Active (not archived) evidence linked to each of the given targets, in one
+	 * grouped query. Targets without evidence are absent from the result.
+	 *
+	 * @param list<int> $targetIds
+	 * @return array<int,int> target id => evidence count
+	 */
+	public function countActiveForTargets(int $workspaceId, string $targetType, array $targetIds): array {
+		$targetIds = array_values(array_unique(array_map('intval', $targetIds)));
+		if ($targetIds === []) {
+			return [];
+		}
+		$q = $this->db->getQueryBuilder();
+		$q->select('l.target_id')
+			->selectAlias($q->createFunction('COUNT(DISTINCT e.id)'), 'evidence_count')
+			->from('maint_evidence_links', 'l')
+			->innerJoin('l', 'maint_evidence', 'e', $q->expr()->eq('l.evidence_id', 'e.id'))
+			->where($q->expr()->eq('l.workspace_id', $q->createNamedParameter($workspaceId, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('e.workspace_id', $q->createNamedParameter($workspaceId, IQueryBuilder::PARAM_INT)))
+			->andWhere($q->expr()->eq('l.target_type', $q->createNamedParameter($targetType)))
+			->andWhere($q->expr()->in('l.target_id', $q->createNamedParameter($targetIds, IQueryBuilder::PARAM_INT_ARRAY)))
+			->andWhere($q->expr()->isNull('e.deleted_at'))
+			->groupBy('l.target_id');
+		return EvidencePolicy::countsByTarget($this->many($q), $targetIds);
+	}
+
 	/** @return array<string,mixed>|null */
 	public function findFolder(int $workspaceId, string $scope): ?array {
 		$q = $this->db->getQueryBuilder();
@@ -248,7 +274,7 @@ final class EvidenceRepository {
 
 	/** Resolve a link target's UUID; table names come from a fixed allowlist. */
 	public function targetUuid(int $workspaceId, string $table, int $id): ?string {
-		if (!in_array($table, ['maint_assets', 'maint_activities', 'maint_costs', 'maint_fuel'], true)) {
+		if (!in_array($table, ['maint_assets', 'maint_activities', 'maint_costs', 'maint_fuel', 'maint_work_defs'], true)) {
 			throw new \LogicException('Unsupported evidence target table');
 		}
 		$q = $this->db->getQueryBuilder();

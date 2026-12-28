@@ -52,6 +52,7 @@ final class FuelService {
 		private ITimeFactory $timeFactory,
 		private ReadingMapper $readingRows,
 		private AuthorizationCatalog $authorization,
+		private EvidenceRepository $evidence,
 	) {
 	}
 
@@ -203,6 +204,7 @@ final class FuelService {
 		$asset = $this->assets->find($context, $assetUuid);
 		$settings = $this->settingsFor($context, $asset);
 		$rows = $this->repository->tickets($context->workspace()->getId(), $asset->getId());
+		$evidenceCounts = $this->evidence->countActiveForTargets($context->workspace()->getId(), 'fuel', array_map(static fn (array $row): int => (int)$row['id'], $rows));
 		$computed = FuelEconomy::segments(array_map(self::fill(...), $rows));
 		$byClosing = [];
 		foreach ($computed['segments'] as $segment) {
@@ -211,7 +213,7 @@ final class FuelService {
 		$items = [];
 		foreach (array_reverse($rows) as $row) {
 			$segment = $byClosing[(string)$row['uuid']] ?? null;
-			$items[] = $this->ticketToApi($row) + ['segment' => $segment === null ? null : self::segmentToApi($segment, $settings)];
+			$items[] = $this->ticketToApi($row) + ['segment' => $segment === null ? null : self::segmentToApi($segment, $settings), 'evidenceCount' => $evidenceCounts[(int)$row['id']] ?? 0];
 		}
 		return [
 			'assetUuid' => $asset->getUuid(),

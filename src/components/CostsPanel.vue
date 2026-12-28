@@ -231,6 +231,15 @@ onMounted(load)
 					@click="activateRow(entry, $event)">
 					<template #subname>
 						{{ [formatDate(entry.incurredOn), categoryLabels[entry.category], entry.vendorName].filter(Boolean).join(' · ') }}
+						<span
+							v-if="(entry.evidenceCount ?? 0) > 0 && filesFor !== entry.uuid"
+							class="attachment-indicator"
+							role="img"
+							:aria-label="n('maintenance_tracker', '%n attachment', '%n attachments', entry.evidenceCount ?? 0)"
+							:title="n('maintenance_tracker', '%n attachment', '%n attachments', entry.evidenceCount ?? 0)">
+							<NcIconSvgWrapper :path="mdiPaperclip" :size="16" />
+							<span aria-hidden="true">{{ entry.evidenceCount }}</span>
+						</span>
 					</template>
 					<template #details>
 						<strong>{{ entry.amount }} {{ entry.currency }}</strong>
@@ -261,7 +270,12 @@ onMounted(load)
 					</template>
 				</NcListItem>
 				<li v-if="filesFor === entry.uuid" class="files">
-					<EvidencePanel targetType="cost" :targetUuid="entry.uuid" compact />
+					<EvidencePanel
+						targetType="cost"
+						:targetUuid="entry.uuid"
+						:assetUuid="assetUuid"
+						compact
+						@changed="load" />
 				</li>
 			</template>
 		</ul>
@@ -390,5 +404,15 @@ onMounted(load)
 
 .muted {
 	color: var(--color-text-maxcontrast);
+}
+
+.attachment-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-inline-start: 6px;
+	color: var(--color-text-maxcontrast);
+	vertical-align: middle;
+	white-space: nowrap;
 }
 </style>

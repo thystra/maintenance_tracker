@@ -12,6 +12,27 @@ Every change set now bumps the app version by one patch level (in
 `package-lock.json`, checked by `npm run validate:project`) and gets its own
 section below, so upgrades run new migrations. Versions are not tagged.
 
+## [0.1.30] - 2026-12-28
+
+### Added
+
+- Upload and "Attach from Files" accept several files at once. Each file is
+  uploaded and attached in turn, progress is shown, and a file that fails is
+  reported by name while the others are still attached.
+- Photos and attachments can have a memo describing what they are for. An
+  optional memo can be entered before uploading or attaching (it is applied to
+  every file in that batch), and existing attachments show their memo and can
+  have it added or edited.
+- Attachments can be linked to maintenance records, fill-ups, costs and tasks
+  of the same item, as well as to the item itself. Each attachment has a
+  "Links" view that lists what it is linked to and can add or remove links.
+  `work_definition` is a new evidence target type, and each task has a
+  "Manuals and files" action that shows the files linked to it.
+- Fill-ups, maintenance history entries and costs show a paperclip with the
+  number of attachments when they have attachments and their files are not
+  open. The activity, fuel and cost list endpoints return `evidenceCount`
+  for this, counted in one grouped query per list.
+
 ## [0.1.29] - 2026-12-28
 
 ### Added

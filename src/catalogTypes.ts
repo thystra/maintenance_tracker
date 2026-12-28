@@ -125,6 +125,8 @@ export interface CostEntry {
 	createdAt: string
 	updatedAt: string
 	deletedAt: string | null
+	/** Active receipts and attachments linked to this cost (list endpoint only). */
+	evidenceCount?: number
 }
 
 export interface CostTotal {

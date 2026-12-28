@@ -14,7 +14,7 @@ use OCA\MaintenanceTracker\Exception\ValidationException;
 /** Pure evidence rules: kinds, kind/MIME compatibility, link targets, names. */
 final class EvidencePolicy {
 	public const KINDS = ['photo', 'video', 'receipt', 'invoice', 'document', 'other'];
-	public const TARGET_TYPES = ['asset', 'activity', 'cost', 'fuel'];
+	public const TARGET_TYPES = ['asset', 'activity', 'cost', 'fuel', 'work_definition'];
 	public const MAX_LINKS = 20;
 	/** Files up to this size are hashed (SHA-256) at attach time. */
 	public const HASH_LIMIT_BYTES = 64 * 1024 * 1024;
@@ -65,6 +65,25 @@ final class EvidencePolicy {
 			$title = $fallback;
 		}
 		return CatalogInput::text($title, 'title', 255);
+	}
+
+	/**
+	 * Turn grouped link counts into a count for every requested target id.
+	 * Targets without active evidence get 0.
+	 *
+	 * @param list<array<string,mixed>> $rows Rows with target_id and evidence_count
+	 * @param list<int> $targetIds
+	 * @return array<int,int> target id => number of active evidence records
+	 */
+	public static function countsByTarget(array $rows, array $targetIds): array {
+		$counts = array_fill_keys(array_map('intval', $targetIds), 0);
+		foreach ($rows as $row) {
+			$id = (int)$row['target_id'];
+			if (array_key_exists($id, $counts)) {
+				$counts[$id] = max(0, (int)$row['evidence_count']);
+			}
+		}
+		return $counts;
 	}
 
 	/**
