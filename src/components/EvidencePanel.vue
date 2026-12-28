@@ -222,11 +222,14 @@ onMounted(load)
 
 .evidence-list li {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 10px;
+	gap: 6px 10px;
+	min-width: 0;
 }
 
 .evidence-thumb {
+	flex: 0 0 auto;
 	width: 48px;
 	height: 48px;
 	border-radius: var(--border-radius);
@@ -234,9 +237,34 @@ onMounted(load)
 }
 
 .evidence-text {
-	flex: 1;
-	min-width: 0;
-	overflow-wrap: anywhere;
+	flex: 1 1 12rem;
+	min-width: min(100%, 12rem);
+	overflow-wrap: break-word;
+}
+
+.evidence-remove {
+	flex: 0 0 auto;
+}
+
+/* Narrow screens: keep the thumbnail and the full filename on one line and
+   move Remove onto its own line underneath, so the text is never
+   squeezed into a narrow column. */
+@media (max-width: 640px) {
+	.evidence-list li {
+		align-items: flex-start;
+	}
+
+	.evidence-text {
+		flex: 1 1 0;
+		min-width: 0;
+		padding-top: 2px;
+	}
+
+	.evidence-remove {
+		flex-basis: 100%;
+		margin-inline-start: 0;
+	}
+
 }
 
 .evidence-text a {
