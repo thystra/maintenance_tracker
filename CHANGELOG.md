@@ -12,6 +12,21 @@ Every change set now bumps the app version by one patch level (in
 `package-lock.json`, checked by `npm run validate:project`) and gets its own
 section below, so upgrades run new migrations. Versions are not tagged.
 
+## [0.1.29] - 2026-12-28
+
+### Added
+
+- "Something else" entries in Log maintenance can be turned into a task:
+  check "Make this a task" and, after the entry is saved, the Add task form
+  opens with the description as the task name. Saving the task links that
+  entry to it as its first completion. This uses a new optional
+  `linkActivityItemUuid` field on `POST /assets/{assetUuid}/work-definitions`.
+- When adding a new task, "Log as completed now" records a completion for it
+  straight away, with the completion date (defaulting to now), an optional
+  meter reading, and optional notes. If the task is added but the completion
+  cannot be logged, the dialog says so and saving again retries only the
+  completion.
+
 ## [0.1.28] - 2026-12-28
 
 ### Fixed

@@ -11,15 +11,16 @@ import type { CalendarScheduleUnit, Component, Meter, WorkDefinition, WorkGroup,
 import { mdiDeleteOutline, mdiPlus } from '@mdi/js'
 import { computed, reactive, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import SelectField from './SelectField.vue'
-import { errorMessage, keyFrom } from '../format.ts'
+import { errorMessage, keyFrom, localNow, toIso } from '../format.ts'
 import { t } from '../l10n.ts'
-import { createWorkDefinition, updateWorkDefinition } from '../services/api.ts'
+import { createActivity, createWorkDefinition, updateWorkDefinition } from '../services/api.ts'
 
 const props = defineProps<{
 	open: boolean
@@ -28,6 +29,10 @@ const props = defineProps<{
 	meters: Meter[]
 	components: Component[]
 	groups: WorkGroup[]
+	/** Pre-filled task name when creating, for example from a "Something else" entry. */
+	initialTitle?: string | null
+	/** Ad-hoc activity item that becomes this new task's first completion once saved. */
+	linkActivityItemUuid?: string | null
 }>()
 const emit = defineEmits<{ (event: 'update:open', value: boolean): void, (event: 'saved', task: WorkDefinition): void }>()
 
@@ -51,8 +56,24 @@ const draft = reactive({
 	nextDueOn: '',
 	nextDueMeter: '',
 })
+const completion = reactive({
+	enabled: false,
+	performedAt: localNow(),
+	meterUuid: null as string | null,
+	meterValue: '',
+	notes: '',
+})
 const error = ref('')
 const busy = ref(false)
+/** Set once the task itself was created, so a retry after a failed completion log does not create it twice. */
+const createdTask = ref<WorkDefinition | null>(null)
+const completionLogged = ref(false)
+
+const isCreate = computed(() => props.task === null || props.task === undefined)
+const linkingEntry = computed(() => isCreate.value && (props.linkActivityItemUuid ?? null) !== null)
+/** "Log as completed now" is offered for new tasks, except when a just-logged entry is already being linked. */
+const offersCompletion = computed(() => isCreate.value && !linkingEntry.value)
+const completionMeter = computed(() => props.meters.find((meter) => meter.uuid === completion.meterUuid) ?? null)
 
 const kindOptions = [
 	{ value: 'maintenance', label: t('maintenance_tracker', 'Maintenance') },
@@ -206,6 +227,12 @@ watch(() => props.open, (open) => {
 		nextDueOn: task?.nextDue?.dueOn ?? '',
 		nextDueMeter: '',
 	})
+	if ((task === null || task === undefined) && (props.initialTitle ?? '').trim() !== '') {
+		draft.title = (props.initialTitle ?? '').trim()
+	}
+	Object.assign(completion, { enabled: false, performedAt: localNow(), meterUuid: props.meters[0]?.uuid ?? null, meterValue: '', notes: '' })
+	createdTask.value = null
+	completionLogged.value = false
 }, { immediate: true })
 
 function schedule(): WorkSchedule {
@@ -237,6 +264,11 @@ function schedule(): WorkSchedule {
 async function submit(): Promise<void> {
 	if (draft.title.trim() === '') {
 		error.value = t('maintenance_tracker', 'Enter what needs to be done.')
+		return
+	}
+	const logCompletion = offersCompletion.value && completion.enabled
+	if (logCompletion && completion.performedAt === '') {
+		error.value = t('maintenance_tracker', 'Enter when it was done.')
 		return
 	}
 	for (const limit of draft.limits) {
@@ -282,9 +314,32 @@ async function submit(): Promise<void> {
 			instructions: draft.instructions.trim() || null,
 			...(nextDue !== undefined ? { nextDue } : {}),
 		}
+		const link = linkingEntry.value ? { linkActivityItemUuid: props.linkActivityItemUuid } : {}
 		const saved = props.task
 			? await updateWorkDefinition(props.task.uuid, props.task.revision, isBusinessDays.value ? common : { ...common, schedule: schedule() })
-			: await createWorkDefinition(props.assetUuid, { ...common, uuid: crypto.randomUUID(), key: keyFrom(draft.title), componentUuid: draft.componentUuid, schedule: schedule() })
+			: createdTask.value ?? await createWorkDefinition(props.assetUuid, { ...common, uuid: crypto.randomUUID(), key: keyFrom(draft.title), componentUuid: draft.componentUuid, schedule: schedule(), ...link })
+		if (!props.task) {
+			createdTask.value = saved
+		}
+		if (logCompletion && !completionLogged.value) {
+			const meter = completionMeter.value
+			try {
+				await createActivity(props.assetUuid, {
+					uuid: crypto.randomUUID(),
+					performedAt: toIso(completion.performedAt),
+					notes: completion.notes.trim() || null,
+					items: [{ uuid: crypto.randomUUID(), definitionUuid: saved.uuid }],
+					meters: meter !== null && completion.meterValue.trim() !== ''
+						? [{ uuid: crypto.randomUUID(), meterUuid: meter.uuid, reading: { uuid: crypto.randomUUID(), value: completion.meterValue.trim(), unit: meter.displayUnit } }]
+						: [],
+				})
+				completionLogged.value = true
+			} catch (reason) {
+				emit('saved', saved)
+				error.value = t('maintenance_tracker', 'The task was added, but it could not be logged as completed: {reason} Save again to retry logging it, or log it later from the task list.', { reason: errorMessage(reason) })
+				return
+			}
+		}
 		emit('saved', saved)
 		emit('update:open', false)
 	} catch (reason) {
@@ -299,7 +354,7 @@ const buttons = computed(() => [
 		emit('update:open', false)
 		return false
 	} },
-	{ label: props.task ? t('maintenance_tracker', 'Save') : t('maintenance_tracker', 'Add task'), type: 'submit' as const, variant: 'primary' as const, disabled: busy.value, callback: () => false },
+	{ label: props.task || createdTask.value !== null ? t('maintenance_tracker', 'Save') : t('maintenance_tracker', 'Add task'), type: 'submit' as const, variant: 'primary' as const, disabled: busy.value, callback: () => false },
 ])
 </script>
 
@@ -432,6 +487,32 @@ const buttons = computed(() => [
 				</div>
 			</div>
 			<NcTextArea v-model="draft.instructions" :label="t('maintenance_tracker', 'Instructions (optional)')" resize="vertical" />
+			<p v-if="linkingEntry" class="muted" data-test="task-link-entry">
+				{{ t('maintenance_tracker', 'The maintenance you just logged will be linked to this task as its first completion.') }}
+			</p>
+			<template v-if="offersCompletion">
+				<NcCheckboxRadioSwitch
+					v-model="completion.enabled"
+					type="checkbox"
+					:disabled="createdTask !== null"
+					data-test="task-log-completed">
+					{{ t('maintenance_tracker', 'Log as completed now') }}
+				</NcCheckboxRadioSwitch>
+				<template v-if="completion.enabled">
+					<label class="field">
+						<span>{{ t('maintenance_tracker', 'Completed on') }}</span>
+						<input v-model="completion.performedAt" type="datetime-local" required>
+					</label>
+					<div v-if="meters.length > 0" class="form-row">
+						<SelectField v-model="completion.meterUuid" :options="meterOptions" :label="t('maintenance_tracker', 'Meter')" />
+						<NcTextField
+							v-model="completion.meterValue"
+							:label="completionMeter ? t('maintenance_tracker', 'Reading in {unit} (optional)', { unit: completionMeter.displayUnit }) : t('maintenance_tracker', 'Reading (optional)')"
+							inputmode="decimal" />
+					</div>
+					<NcTextArea v-model="completion.notes" :label="t('maintenance_tracker', 'Completion notes (optional)')" resize="vertical" />
+				</template>
+			</template>
 		</div>
 	</NcDialog>
 </template>

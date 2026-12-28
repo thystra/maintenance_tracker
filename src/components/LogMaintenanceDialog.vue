@@ -7,7 +7,7 @@
 // The most common task: record that maintenance was done. Item, what was done
 // and when are enough; a meter reading, a part and a cost are optional extras.
 import type { Part } from '../catalogTypes.ts'
-import type { Meter, WorkDefinition } from '../types.ts'
+import type { Component, Meter, WorkDefinition, WorkGroup } from '../types.ts'
 
 import { computed, reactive, ref, watch } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
@@ -16,9 +16,10 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextArea from '@nextcloud/vue/components/NcTextArea'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import SelectField from './SelectField.vue'
+import TaskFormDialog from './TaskFormDialog.vue'
 import { errorMessage, localNow, partUnits, toIso } from '../format.ts'
 import { t } from '../l10n.ts'
-import { createActivity, getMeters, getWorkDefinitions } from '../services/api.ts'
+import { createActivity, getComponents, getMeters, getWorkDefinitions, getWorkGroups } from '../services/api.ts'
 import { createCost, getCostSettings, getParts } from '../services/catalogApi.ts'
 import { can, state } from '../store.ts'
 
@@ -46,6 +47,18 @@ const parts = ref<Part[]>([])
 const currency = ref('')
 const error = ref('')
 const busy = ref(false)
+const makeTask = ref(false)
+
+// "Make this a task": after the ad-hoc entry is saved, the Add task dialog opens
+// with the description as the task name, and saving the task links that entry as
+// its first completion.
+const taskOpen = ref(false)
+const taskAsset = ref('')
+const taskTitle = ref('')
+const taskLinkItem = ref<string | null>(null)
+const taskMeters = ref<Meter[]>([])
+const taskComponents = ref<Component[]>([])
+const taskGroups = ref<WorkGroup[]>([])
 
 const assetOptions = computed(() => state.assets.map((asset) => ({ value: asset.uuid, label: asset.name })))
 const taskOptions = computed(() => [
@@ -82,6 +95,7 @@ watch(() => props.open, async (open) => {
 	}
 	error.value = ''
 	more.value = false
+	makeTask.value = false
 	Object.assign(draft, { assetUuid: props.assetUuid ?? null, task: props.definitionUuid ?? null, title: '', performedAt: localNow(), notes: '', meterValue: '', partUuid: null, partQuantity: '1', partUnit: 'each', cost: '' })
 	await loadForAsset(draft.assetUuid)
 	try {
@@ -117,9 +131,12 @@ async function submit(): Promise<void> {
 	error.value = ''
 	try {
 		const activityUuid = crypto.randomUUID()
+		const itemUuid = crypto.randomUUID()
 		const item = draft.task === OTHER
-			? { uuid: crypto.randomUUID(), title: draft.title.trim(), kind: 'maintenance' }
-			: { uuid: crypto.randomUUID(), definitionUuid: draft.task }
+			? { uuid: itemUuid, title: draft.title.trim(), kind: 'maintenance' }
+			: { uuid: itemUuid, definitionUuid: draft.task }
+		const wantsTask = draft.task === OTHER && makeTask.value && can.manageInventory
+		const taskName = draft.title.trim()
 		const meter = selectedMeter.value
 		await createActivity(assetUuid, {
 			uuid: activityUuid,
@@ -139,10 +156,34 @@ async function submit(): Promise<void> {
 		}
 		emit('saved', assetUuid)
 		emit('update:open', false)
+		if (wantsTask) {
+			await openTaskForm(assetUuid, taskName, itemUuid)
+		}
 	} catch (reason) {
 		error.value = errorMessage(reason)
 	} finally {
 		busy.value = false
+	}
+}
+
+async function openTaskForm(assetUuid: string, title: string, itemUuid: string): Promise<void> {
+	const [meterList, componentList, groupList] = await Promise.all([
+		getMeters(assetUuid).catch(() => ({ items: [] as Meter[] })),
+		getComponents(assetUuid).catch(() => ({ items: [] as Component[] })),
+		getWorkGroups(assetUuid).catch(() => ({ items: [] as WorkGroup[] })),
+	])
+	taskMeters.value = meterList.items
+	taskComponents.value = componentList.items
+	taskGroups.value = groupList.items
+	taskAsset.value = assetUuid
+	taskTitle.value = title
+	taskLinkItem.value = itemUuid
+	taskOpen.value = true
+}
+
+function taskSaved(): void {
+	if (taskAsset.value !== '') {
+		emit('saved', taskAsset.value)
 	}
 }
 
@@ -186,6 +227,16 @@ const buttons = computed(() => [
 				:helperText="t('maintenance_tracker', 'For example “Replaced wiper blades”.')"
 				maxlength="255"
 				required />
+			<NcCheckboxRadioSwitch
+				v-if="draft.task === OTHER && can.manageInventory"
+				v-model="makeTask"
+				type="checkbox"
+				data-test="log-make-task">
+				{{ t('maintenance_tracker', 'Make this a task') }}
+			</NcCheckboxRadioSwitch>
+			<p v-if="draft.task === OTHER && makeTask && can.manageInventory" class="muted">
+				{{ t('maintenance_tracker', 'After saving, the Add task form opens with this description. This entry becomes the new task’s first completion.') }}
+			</p>
 			<label class="native-field">
 				<span>{{ t('maintenance_tracker', 'When') }}</span>
 				<input v-model="draft.performedAt" type="datetime-local" required>
@@ -220,6 +271,16 @@ const buttons = computed(() => [
 			</template>
 		</div>
 	</NcDialog>
+	<TaskFormDialog
+		v-if="taskAsset !== ''"
+		v-model:open="taskOpen"
+		:assetUuid="taskAsset"
+		:meters="taskMeters"
+		:components="taskComponents"
+		:groups="taskGroups"
+		:initialTitle="taskTitle"
+		:linkActivityItemUuid="taskLinkItem"
+		@saved="taskSaved" />
 </template>
 
 <style scoped>
@@ -234,6 +295,10 @@ const buttons = computed(() => [
 	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 	gap: 12px;
 	align-items: end;
+}
+
+.muted {
+	color: var(--color-text-maxcontrast);
 }
 
 .native-field {
