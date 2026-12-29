@@ -169,7 +169,7 @@ final class ImportService {
 
 	/** @param array<string, mixed> $document */
 	private function name(?string $name, array $document): string {
-		$name = trim((string)($name ?? ''));
+		$name = trim((string)($name ?? ''), " \n\r\t\v\0");
 		if ($name === '') {
 			$original = is_array($document['workspace'] ?? null) ? (string)($document['workspace']['name'] ?? '') : '';
 			$name = ($original === '' ? 'Workspace' : $original) . ' (restored)';

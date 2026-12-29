@@ -28,7 +28,7 @@ final class CatalogInput {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a string");
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if ($value === '') {
 			throw new ValidationException("{$field} cannot be empty");
 		}
@@ -48,7 +48,7 @@ final class CatalogInput {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a string");
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if (mb_strlen($value) > $max) {
 			throw new ValidationException("{$field} exceeds {$max} characters");
 		}
@@ -60,10 +60,10 @@ final class CatalogInput {
 	}
 
 	public static function uuid(mixed $value, string $field): string {
-		if (!is_string($value) || !UuidGenerator::isValid(strtolower(trim($value)))) {
+		if (!is_string($value) || !UuidGenerator::isValid(strtolower(trim($value, " \n\r\t\v\0")))) {
 			throw new ValidationException("{$field} must be an RFC 4122 version 4 UUID");
 		}
-		return strtolower(trim($value));
+		return strtolower(trim($value, " \n\r\t\v\0"));
 	}
 
 	public static function optionalUuid(mixed $value, string $field): ?string {

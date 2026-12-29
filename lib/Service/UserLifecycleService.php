@@ -149,7 +149,7 @@ final class UserLifecycleService {
 	 */
 	public function runForActiveUsers(array $userUids, callable $operation): mixed {
 		$userUids = array_values(array_unique(array_map(
-			static fn (string $uid): string => trim($uid),
+			static fn (string $uid): string => trim($uid, " \n\r\t\v\0"),
 			$userUids,
 		)));
 		if ($userUids === [] || in_array('', $userUids, true)) {

@@ -82,7 +82,7 @@ final class Version1250Date20261228110000 extends SimpleMigrationStep {
 		try {
 			while (($row = $res->fetchAssociative()) !== false) {
 				$raw = (string)$row['station'];
-				$trimmed = trim($raw);
+				$trimmed = trim($raw, " \n\r\t\v\0");
 				if ($trimmed === '') {
 					continue;
 				}

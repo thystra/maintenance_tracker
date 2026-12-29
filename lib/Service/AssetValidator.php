@@ -154,7 +154,7 @@ final class AssetValidator {
 			throw new ValidationException('uuid must be a string');
 		}
 
-		$value = strtolower(trim($value));
+		$value = strtolower(trim($value, " \n\r\t\v\0"));
 		if (!UuidGenerator::isValid($value)) {
 			throw new ValidationException('uuid must be an RFC 4122 version 4 UUID');
 		}
@@ -279,7 +279,7 @@ final class AssetValidator {
 			throw new ValidationException("{$field} must be a string");
 		}
 
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if ($value === '') {
 			throw new ValidationException("{$field} cannot be empty");
 		}
@@ -301,7 +301,7 @@ final class AssetValidator {
 			throw new ValidationException("{$field} must be a string or null");
 		}
 
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if ($value === '') {
 			return null;
 		}

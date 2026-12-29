@@ -86,7 +86,7 @@ final class ProfileInstallationService {
 
 	/** @param array<string,mixed> $input @return array<string,mixed> */
 	public function install(WorkspaceContext $context, string $assetUuid, string $installationUuid, array $input): array {
-		$installationUuid = strtolower(trim($installationUuid));
+		$installationUuid = strtolower(trim($installationUuid, " \n\r\t\v\0"));
 		if (!UuidGenerator::isValid($installationUuid)) {
 			throw new ValidationException('installationUuid must be an RFC 4122 version 4 UUID');
 		}

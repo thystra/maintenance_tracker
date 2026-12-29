@@ -972,7 +972,7 @@ final class FuelService {
 			throw new ValidationException('filledAt must be an ISO-8601 timestamp with a timezone');
 		}
 		// Seconds are optional (datetime-local inputs omit them).
-		$value = (string)preg_replace('/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(Z|[+-]\d{2}:\d{2})$/D', '$1:00$2', trim($value));
+		$value = (string)preg_replace('/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(Z|[+-]\d{2}:\d{2})$/D', '$1:00$2', trim($value, " \n\r\t\v\0"));
 		if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/D', $value) !== 1) {
 			throw new ValidationException('filledAt must be an ISO-8601 timestamp with a timezone');
 		}

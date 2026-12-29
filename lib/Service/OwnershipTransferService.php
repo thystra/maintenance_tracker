@@ -317,7 +317,7 @@ final class OwnershipTransferService {
 			throw new ValidationException('The target Nextcloud user does not exist');
 		}
 		try {
-			$workspace = $this->workspaces->findByUuid(strtolower(trim($workspaceUuid)));
+			$workspace = $this->workspaces->findByUuid(strtolower(trim($workspaceUuid, " \n\r\t\v\0")));
 		} catch (DoesNotExistException) {
 			throw new NotFoundException('Workspace not found');
 		}
@@ -691,7 +691,7 @@ final class OwnershipTransferService {
 
 	/** @return array<string,mixed> */
 	private function participantRow(string $uid, string $uuid): array {
-		$uuid = strtolower(trim($uuid));
+		$uuid = strtolower(trim($uuid, " \n\r\t\v\0"));
 		$row = UuidGenerator::isValid($uuid) ? $this->transfers->findByUuid($uuid) : null;
 		if ($row === null || ($row['from_uid'] !== $uid && $row['to_uid'] !== $uid)) {
 			throw new NotFoundException('Ownership transfer not found');
@@ -870,7 +870,7 @@ final class OwnershipTransferService {
 		if (!is_string($value)) {
 			throw new ValidationException('toUid must be a string');
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if ($value === '' || strlen($value) > 64 || preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
 			throw new ValidationException('toUid is invalid');
 		}

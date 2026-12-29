@@ -593,17 +593,17 @@ final class WorkDefinitionService {
 	}
 
 	private function uuid(mixed $value, string $field): string {
-		if (!is_string($value) || !UuidGenerator::isValid(strtolower(trim($value)))) {
+		if (!is_string($value) || !UuidGenerator::isValid(strtolower(trim($value, " \n\r\t\v\0")))) {
 			throw new ValidationException("{$field} must be an RFC 4122 version 4 UUID");
 		}
-		return strtolower(trim($value));
+		return strtolower(trim($value, " \n\r\t\v\0"));
 	}
 
 	private function text(mixed $value, string $field, int $maximum): string {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a string");
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if ($value === '' || mb_strlen($value) > $maximum || preg_match('/[\x00-\x1F\x7F]/u', $value) === 1) {
 			throw new ValidationException("{$field} contains unsupported content");
 		}
@@ -625,7 +625,7 @@ final class WorkDefinitionService {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a string");
 		}
-		$value = trim(str_replace(["\r\n", "\r"], "\n", $value));
+		$value = trim(str_replace(["\r\n", "\r"], "\n", $value), " \n\r\t\v\0");
 		if (mb_strlen($value) > $maximum || preg_match('//u', $value) !== 1 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', $value) === 1) {
 			throw new ValidationException("{$field} contains unsupported content");
 		}

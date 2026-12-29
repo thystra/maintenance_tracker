@@ -65,7 +65,7 @@ final class OwnershipTransferController extends OCSController {
 	public function create(string $workspace, array $transfer): DataResponse {
 		return $this->mapErrors(function () use ($workspace, $transfer): DataResponse {
 			$actor = $this->currentUser->uid();
-			$toUid = is_string($transfer['toUid'] ?? null) ? trim($transfer['toUid']) : '';
+			$toUid = is_string($transfer['toUid'] ?? null) ? trim($transfer['toUid'], " \n\r\t\v\0") : '';
 			$affected = $toUid !== '' && $toUid !== $actor ? [$toUid] : [];
 			$uuid = $this->workspaces->runWithCapabilityForUsers(
 				$actor,

@@ -294,7 +294,7 @@ final class MeterService {
 		if (!is_string($value)) {
 			throw new ValidationException('dimension must be a string');
 		}
-		$value = strtolower(trim($value));
+		$value = strtolower(trim($value, " \n\r\t\v\0"));
 		if (!in_array($value, $this->values->dimensions(), true)) {
 			throw new ValidationException('Unsupported meter dimension');
 		}
@@ -313,7 +313,7 @@ final class MeterService {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a UUID string");
 		}
-		$value = strtolower(trim($value));
+		$value = strtolower(trim($value, " \n\r\t\v\0"));
 		if (!UuidGenerator::isValid($value)) {
 			throw new ValidationException("{$field} must be an RFC 4122 version 4 UUID");
 		}
@@ -331,7 +331,7 @@ final class MeterService {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a string");
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if ($value === '') {
 			throw new ValidationException("{$field} cannot be empty");
 		}

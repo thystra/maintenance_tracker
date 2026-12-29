@@ -147,7 +147,7 @@ final class VendorService {
 				// Clients cannot see a hidden website, so an empty value must not erase it.
 				continue;
 			}
-			if ($value === null || (is_string($value) && trim($value) === '')) {
+			if ($value === null || (is_string($value) && trim($value, " \n\r\t\v\0") === '')) {
 				$values[$column] = null;
 				continue;
 			}

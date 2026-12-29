@@ -51,7 +51,7 @@ final class AssetFitmentDescriptorService {
 		}
 
 		$manufacturer = $descriptor['manufacturer'];
-		if ($manufacturer === null || trim($manufacturer) === '') {
+		if ($manufacturer === null || trim($manufacturer, " \n\r\t\v\0") === '') {
 			$insufficient = true;
 			$reasons[] = $this->reason('manufacturer', 'missing', 'Local asset manufacturer is not known');
 		} else {
@@ -68,7 +68,7 @@ final class AssetFitmentDescriptorService {
 		}
 
 		$model = $descriptor['model'];
-		if ($model === null || trim($model) === '') {
+		if ($model === null || trim($model, " \n\r\t\v\0") === '') {
 			$insufficient = true;
 			$reasons[] = $this->reason('model', 'missing', 'Local asset model is not known');
 		} else {

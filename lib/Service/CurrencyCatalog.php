@@ -40,7 +40,7 @@ final class CurrencyCatalog {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be an ISO 4217 currency code");
 		}
-		$code = strtoupper(trim($value));
+		$code = strtoupper(trim($value, " \n\r\t\v\0"));
 		if (!self::isKnown($code)) {
 			throw new ValidationException("{$field} must be an active ISO 4217 currency code");
 		}

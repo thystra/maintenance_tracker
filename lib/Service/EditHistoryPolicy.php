@@ -82,7 +82,7 @@ final class EditHistoryPolicy {
 	}
 
 	public static function validateEntityType(string $entityType): string {
-		$normalized = strtolower(trim($entityType));
+		$normalized = strtolower(trim($entityType, " \n\r\t\v\0"));
 		if (!in_array($normalized, self::ENTITY_TYPES, true)) {
 			throw new ValidationException('entityType must be activity, fuel, or cost');
 		}

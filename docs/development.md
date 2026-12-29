@@ -183,10 +183,19 @@ the PHP bundled in the official Nextcloud images, and `appinfo/info.xml` keeps
 8.6.1-nts-bookworm on the runner's isolated Docker daemon and never pushes it.
 The official PHP 8.6 images no longer ship `ext-mbstring`, so that Dockerfile
 now compiles `mbstring` as well as `zip`; the published 8.5 image is
-unchanged. Known PHP 8.6 difference: `trim()` now also strips form feed
-(``), so `WorkDefinitionService::optionalText()` accepts multiline text that
-ends in a form feed instead of rejecting it
-(`WorkDefinitionServiceTest::testMultilineTextStillRejectsOtherControlCharacters`).
+unchanged.
+
+PHP 8.6 changed the default of `trim()` so that it also strips form feed
+(byte 0x0C). Application code therefore passes an explicit character list to
+`trim()`, `ltrim()` and `rtrim()`. To preserve the trimming used on PHP 8.4 and 8.5,
+use the same default characters as those versions:
+
+```php
+trim($value, " \n\r\t\v\0")
+```
+
+This leaves form feeds in place so that validation rejects them on every PHP
+version. `ConsistentTrimmingTest` enforces explicit character lists.
 
 Package-registry advisory queries are kept out of normal CI because registry
 availability is an external input. Run the Forgejo **Dependency advisories**

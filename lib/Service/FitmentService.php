@@ -557,7 +557,7 @@ final class FitmentService {
 	}
 
 	private function uuid(string $value, string $field): string {
-		$value = strtolower(trim($value));
+		$value = strtolower(trim($value, " \n\r\t\v\0"));
 		if (!UuidGenerator::isValid($value)) {
 			throw new ValidationException("{$field} must be an RFC 4122 version 4 UUID");
 		}

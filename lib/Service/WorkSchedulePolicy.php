@@ -121,10 +121,10 @@ final class WorkSchedulePolicy {
 	private function meterRule(array $rule, int $position, int $assetId, callable $resolveMeter): array {
 		$this->assertKnownFields($rule, ['type', 'meterUuid', 'interval'], 'meter rule');
 		$meterUuid = $rule['meterUuid'] ?? null;
-		if (!is_string($meterUuid) || !UuidGenerator::isValid(strtolower(trim($meterUuid)))) {
+		if (!is_string($meterUuid) || !UuidGenerator::isValid(strtolower(trim($meterUuid, " \n\r\t\v\0")))) {
 			throw new ValidationException('meter rule meterUuid must be an RFC 4122 version 4 UUID');
 		}
-		$meter = $resolveMeter(strtolower(trim($meterUuid)));
+		$meter = $resolveMeter(strtolower(trim($meterUuid, " \n\r\t\v\0")));
 		if ($meter['assetId'] !== $assetId) {
 			throw new ValidationException('Scheduled meter must belong to the same asset as the work definition');
 		}
