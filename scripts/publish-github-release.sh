@@ -18,8 +18,9 @@
 #
 # Required env: GITHUB_RELEASE_TOKEN, TAG, VERSION, COMMIT
 # Optional env: ARTIFACT_DIR (build/artifacts), GITHUB_REPOSITORY_SLUG
-#               (thystra/maintenance_tracker), GITHUB_API_URL, GITHUB_UPLOAD_URL,
-#               GITHUB_WEB_URL, GITHUB_TAG_WAIT_SECONDS (900),
+#               (thystra/maintenance_tracker), MT_GITHUB_API_URL,
+#               MT_GITHUB_UPLOAD_URL, MT_GITHUB_WEB_URL (self-test only),
+#               GITHUB_TAG_WAIT_SECONDS (900),
 #               GITHUB_TAG_POLL_SECONDS (20)
 # shellcheck disable=SC2016 # PHP variables are intentionally single-quoted.
 set -euo pipefail
@@ -29,9 +30,11 @@ set -euo pipefail
 [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo 'COMMIT must be a full 40-character commit SHA.' >&2; exit 2; }
 slug="${GITHUB_REPOSITORY_SLUG:-thystra/maintenance_tracker}"
 [[ "$slug" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo 'Invalid GitHub repository slug.' >&2; exit 2; }
-api="${GITHUB_API_URL:-https://api.github.com}"
-uploads="${GITHUB_UPLOAD_URL:-https://uploads.github.com}"
-web="${GITHUB_WEB_URL:-https://github.com}"
+# Do not read GITHUB_API_URL / GITHUB_SERVER_URL: Forgejo Actions sets those to
+# the Forgejo instance. Overrides exist only for the mock self-test.
+api="${MT_GITHUB_API_URL:-https://api.github.com}"
+uploads="${MT_GITHUB_UPLOAD_URL:-https://uploads.github.com}"
+web="${MT_GITHUB_WEB_URL:-https://github.com}"
 wait_seconds="${GITHUB_TAG_WAIT_SECONDS:-900}"
 poll_seconds="${GITHUB_TAG_POLL_SECONDS:-20}"
 [[ "$wait_seconds" =~ ^[0-9]+$ ]] && [[ "$poll_seconds" =~ ^[0-9]+$ ]] && [ "$poll_seconds" -ge 1 ] || { echo 'Wait and poll intervals must be whole seconds.' >&2; exit 2; }
