@@ -4,10 +4,10 @@ Thank you for helping with Maintenance Tracker.
 
 ## Where things live
 
-- The primary repository, CI, and releases are on Forgejo:
+- The primary repository, CI, and the release workflow are on Forgejo:
   <https://forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud>
-- GitHub is a mirror, used for issues and security reports:
-  <https://github.com/thystra/maintenance_tracker>
+- GitHub is a mirror, used for public release downloads, issues and security
+  reports: <https://github.com/thystra/maintenance_tracker>
 
 ## Reporting bugs and asking questions
 

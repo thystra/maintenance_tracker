@@ -14,6 +14,10 @@ section below, so upgrades run new migrations. Versions are not tagged.
 
 ## [0.1.32] - 2026-12-28
 
+### Changed
+
+- Public release downloads now come from the GitHub mirror. The release workflow publishes the same signed archive, checksum and signature as a release on [thystra/maintenance_tracker](https://github.com/thystra/maintenance_tracker/releases) after the Forgejo release, and the Nextcloud App Store download URL points at the GitHub release asset. The README installation instructions link to the GitHub releases and mirror.
+
 ### Added
 
 - Gas stations catalog (`maint_gas_stations`, separate from Vendors) with nullable `maint_fuel.station_id` and automatic migration of existing distinct `maint_fuel.station` names per workspace.

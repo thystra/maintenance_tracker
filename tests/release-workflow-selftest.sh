@@ -106,3 +106,152 @@ bash "$root/scripts/publish-appstore.sh" --download https://forgejo.example.inva
 bash "$root/scripts/publish-appstore.sh" --download https://forgejo.example.invalid/app.tar.gz --signature "$ARTIFACT_DIR/maintenance_tracker.tar.gz.sig"
 MOCK_APPSTORE_STATUS=403 bash "$root/scripts/publish-appstore.sh" --download https://forgejo.example.invalid/app.tar.gz --signature "$ARTIFACT_DIR/maintenance_tracker.tar.gz.sig" > "$tmp/rejected" 2>&1 && exit 1
 echo 'Release publication self-tests passed (mock transport only).'
+
+# --- GitHub release publication (mock transport only) ---
+gh="$tmp/gh"
+mkdir -p "$gh/uploaded"
+cat > "$tmp/bin/curl" <<'CURL'
+#!/usr/bin/env bash
+# Mock GitHub API, uploads and public downloads. State lives in $GH.
+set -euo pipefail
+out=''; write=0; method=GET; url=''; follow=0; data=''; auth=0
+while [ $# -gt 0 ]; do
+ case "$1" in
+  -o) out="$2"; shift 2 ;;
+  -w) write=1; shift 2 ;;
+  -X) method="$2"; shift 2 ;;
+  -L) follow=1; shift ;;
+  -H) [[ "$2" == Authorization:* ]] && auth=1; shift 2 ;;
+  --data-binary) data="$2"; shift 2 ;;
+  --proto|--proto-redir) shift 2 ;;
+  -sS|--fail|--fail-with-body) shift ;;
+  https://*) url="$1"; shift ;;
+  *) echo "Unexpected mock argument: $1" >&2; exit 2 ;;
+ esac
+done
+printf '%s %s auth=%s\n' "$method" "$url" "$auth" >> "$MOCK_LOG"
+status=200; body='{}'
+commit="$MOCK_COMMIT"; other=ffffffffffffffffffffffffffffffffffffffff
+tagobj=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+case "$url" in
+ https://api.github.com/repos/thystra/maintenance_tracker/git/ref/tags/v1.2.3)
+  n=$(( $(cat "$GH/refcalls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$GH/refcalls"
+  if [ "$GH_MODE" = missing ] || { [ "$GH_MODE" = delayed ] && [ "$n" -lt 3 ]; }; then status=404; body='{"message":"Not Found"}'
+  elif [ "$GH_MODE" = lightweight ]; then body="{\"ref\":\"refs/tags/v1.2.3\",\"object\":{\"type\":\"commit\",\"sha\":\"$commit\"}}"
+  else body="{\"ref\":\"refs/tags/v1.2.3\",\"object\":{\"type\":\"tag\",\"sha\":\"$tagobj\"}}"; fi ;;
+ https://api.github.com/repos/thystra/maintenance_tracker/git/tags/$tagobj)
+  if [ "$GH_MODE" = wrongcommit ]; then body="{\"sha\":\"$tagobj\",\"object\":{\"type\":\"commit\",\"sha\":\"$other\"}}"
+  else body="{\"sha\":\"$tagobj\",\"object\":{\"type\":\"commit\",\"sha\":\"$commit\"}}"; fi ;;
+ https://api.github.com/repos/thystra/maintenance_tracker/releases/tags/v1.2.3)
+  if [ -f "$GH/release" ]; then body="$(cat "$GH/release")"
+  elif [ "$GH_MODE" = denied ]; then status=403; body='{"message":"denied"}'
+  else status=404; body='{"message":"Not Found"}'; fi ;;
+ https://api.github.com/repos/thystra/maintenance_tracker/releases)
+  [ "$method" = POST ] || exit 2
+  cp "${data#@}" "$GH/created-body.json"
+  printf '{"id":77,"tag_name":"v1.2.3","draft":false}' > "$GH/release"
+  status=201; body="$(cat "$GH/release")" ;;
+ https://api.github.com/repos/thystra/maintenance_tracker/releases/77/assets\?per_page=100)
+  body='['; sep=''
+  for f in "$GH/uploaded"/*; do [ -e "$f" ] || continue; body="$body$sep{\"name\":\"$(basename "$f")\"}"; sep=','; done
+  body="$body]" ;;
+ https://uploads.github.com/repos/thystra/maintenance_tracker/releases/77/assets\?name=*)
+  [ "$method" = POST ] || exit 2
+  cp "${data#@}" "$GH/uploaded/${url##*name=}"
+  status=201; body='{"id":1}' ;;
+ https://github.com/thystra/maintenance_tracker/releases/download/v1.2.3/*)
+  [ "$follow" = 1 ] || { echo "Public asset redirects must be followed." >&2; exit 22; }
+  [ "$auth" = 0 ] || { echo "Public downloads must be anonymous." >&2; exit 2; }
+  name="${url##*/}"
+  if [ "$GH_MODE" = mismatch ] || { [ "$GH_MODE" = publicdiff ] && [ "$name" = maintenance_tracker.tar.gz ]; }; then printf 'different bytes\n' > "$out"
+  else cp "$GH/uploaded/$name" "$out"; fi
+  exit 0 ;;
+ *) echo "Unexpected mock URL: $url" >&2; exit 2 ;;
+esac
+printf '%s' "$body" > "$out"
+[ "$write" -eq 0 ] || printf '%s' "$status"
+CURL
+chmod +x "$tmp/bin/curl"
+export GH="$gh" MOCK_COMMIT=0123456789abcdef0123456789abcdef01234567
+export GH_RELEASE_TOKEN=fixture-gh-token COMMIT="$MOCK_COMMIT" GITHUB_TAG_POLL_SECONDS=1
+gh_reset() { rm -rf "$gh"; mkdir -p "$gh/uploaded"; : > "$MOCK_LOG"; }
+gh_run() { GH_MODE="$1" bash "$root/scripts/publish-github-release.sh"; }
+posts() { grep -c '^POST ' "$MOCK_LOG" || true; }
+
+# New release: annotated tag already mirrored, nothing published yet.
+gh_reset
+gh_run new > "$tmp/gh-new.out"
+[ "$(posts)" = 4 ]
+php -r '$d=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); exit(($d["tag_name"]??"")==="v1.2.3"&&($d["prerelease"]??null)===false&&($d["draft"]??null)===false&&str_contains($d["body"]??"","Fixture notes.")&&!str_contains($d["body"]??"","## [")?0:1);' "$gh/created-body.json"
+for f in maintenance_tracker.tar.gz maintenance_tracker.tar.gz.sha256 maintenance_tracker.tar.gz.sig; do cmp "$gh/uploaded/$f" "$ARTIFACT_DIR/$f"; done
+if grep -Eq 'POST .*/git/(refs|tags)' "$MOCK_LOG"; then echo 'The GitHub publisher must never create a tag.' >&2; exit 1; fi
+
+# Tag arrives late through the mirror: poll until it appears.
+gh_reset
+gh_run delayed > "$tmp/gh-delayed.out"
+grep -q 'waiting for the push mirror' "$tmp/gh-delayed.out"
+[ "$(cat "$gh/refcalls")" = 3 ]
+[ "$(posts)" = 4 ]
+
+# Lightweight tag pointing at the commit is accepted too.
+gh_reset
+gh_run lightweight > /dev/null
+[ "$(posts)" = 4 ]
+
+# Resume: existing release and identical assets are reused without writes.
+gh_reset
+gh_run new > /dev/null
+: > "$MOCK_LOG"
+gh_run resume > "$tmp/gh-resume.out"
+[ "$(posts)" = 0 ]
+[ "$(grep -c 'Already attached identical' "$tmp/gh-resume.out")" = 3 ]
+
+# Existing asset differs: fail closed, no writes.
+gh_reset
+gh_run new > /dev/null
+: > "$MOCK_LOG"
+gh_run mismatch > "$tmp/gh-mismatch.out" 2>&1 && exit 1
+grep -q 'refusing to overwrite' "$tmp/gh-mismatch.out"
+[ "$(posts)" = 0 ]
+
+# Tag never mirrored: bounded wait, clear failure, nothing created on GitHub.
+gh_reset
+GITHUB_TAG_WAIT_SECONDS=2 gh_run missing > "$tmp/gh-missing.out" 2>&1 && exit 1
+grep -q 'still has no tag v1.2.3' "$tmp/gh-missing.out"
+grep -q 'No tag was created on GitHub' "$tmp/gh-missing.out"
+[ "$(posts)" = 0 ]
+
+# Mirrored tag points elsewhere: refuse.
+gh_reset
+gh_run wrongcommit > "$tmp/gh-wrong.out" 2>&1 && exit 1
+grep -q 'refusing to publish' "$tmp/gh-wrong.out"
+[ "$(posts)" = 0 ]
+
+# Token cannot read GitHub: fail, do not create.
+gh_reset
+gh_run denied > "$tmp/gh-denied.out" 2>&1 && exit 1
+[ "$(posts)" = 0 ]
+
+# Public download differs from the built archive: fail before the App Store step.
+gh_reset
+gh_run publicdiff > "$tmp/gh-public.out" 2>&1 && exit 1
+grep -q 'differs from the built archive' "$tmp/gh-public.out"
+
+# Missing token: fail before any request.
+gh_reset
+GH_RELEASE_TOKEN='' GH_MODE=new bash "$root/scripts/publish-github-release.sh" > "$tmp/gh-notoken.out" 2>&1 && exit 1
+[ ! -s "$MOCK_LOG" ]
+
+# Workflow wiring: GitHub release after the Forgejo release, App Store after GitHub, GitHub download URL.
+# The PHP release image has no Python, so check with shell tools only.
+wf="$root/.forgejo/workflows/release.yml"
+forgejo_line="$(grep -n 'scripts/publish-forgejo-release.sh' "$wf" | head -1 | cut -d: -f1)"
+github_line="$(grep -n 'scripts/publish-github-release.sh' "$wf" | head -1 | cut -d: -f1)"
+appstore_line="$(grep -n 'scripts/publish-appstore.sh' "$wf" | head -1 | cut -d: -f1)"
+[ -n "$forgejo_line" ] && [ -n "$github_line" ] && [ -n "$appstore_line" ]
+[ "$forgejo_line" -lt "$github_line" ] && [ "$github_line" -lt "$appstore_line" ]
+grep -q 'secrets.GH_RELEASE_TOKEN' "$wf"
+grep -Fq 'download="https://github.com/thystra/maintenance_tracker/releases/download/$TAG/' "$wf"
+if grep -Fq '$SERVER/$REPO/releases/download' "$wf"; then exit 1; fi
+grep -Fq 'COMMIT: ${{ needs.frontend.outputs.commit }}' "$wf"
+echo 'GitHub release publication self-tests passed (mock transport only).'

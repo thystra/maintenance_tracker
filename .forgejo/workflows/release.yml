@@ -72,7 +72,8 @@ jobs:
     name: Release ${{ needs.frontend.outputs.tag }}
     needs: frontend
     runs-on: forgejo-workstation
-    timeout-minutes: 30
+    # Includes up to 15 minutes waiting for the push mirror to put the tag on GitHub.
+    timeout-minutes: 45
     # This qualified PHP image has Node for JS actions, but NOT npm or Python.
     container:
       image: forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-php@sha256:d957cf0537413a4154e7c8fad4991b3489ed43cd4f4ab82cff0de355868be1a7
@@ -103,6 +104,12 @@ jobs:
           composer openapi
           git diff --exit-code -- openapi.json
           bash "$GITHUB_WORKSPACE/tests/release-workflow-selftest.sh" php
+      - name: Check the GitHub release token before creating any release
+        env:
+          GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_RELEASE_TOKEN" || { echo 'GH_RELEASE_TOKEN is required to publish the public GitHub release.' >&2; exit 1; }
       - name: Check App Store prerequisites before creating any release
         if: ${{ vars.APPSTORE_PUBLISH == 'true' && (forgejo.event_name != 'workflow_dispatch' || forgejo.event.inputs.publish_appstore == 'true') }}
         env:
@@ -138,18 +145,30 @@ jobs:
           TAG: ${{ needs.frontend.outputs.tag }}
           VERSION: ${{ needs.frontend.outputs.version }}
         run: bash "$GITHUB_WORKSPACE/scripts/publish-forgejo-release.sh"
+      - name: Publish the same assets as a GitHub release on the public mirror
+        working-directory: release-source
+        env:
+          GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+          TAG: ${{ needs.frontend.outputs.tag }}
+          VERSION: ${{ needs.frontend.outputs.version }}
+          COMMIT: ${{ needs.frontend.outputs.commit }}
+        run: bash "$GITHUB_WORKSPACE/scripts/publish-github-release.sh"
       - name: Publish to the Nextcloud App Store
         if: ${{ vars.APPSTORE_PUBLISH == 'true' && (forgejo.event_name != 'workflow_dispatch' || forgejo.event.inputs.publish_appstore == 'true') }}
         working-directory: release-source
         env:
           APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
           TAG: ${{ needs.frontend.outputs.tag }}
-          SERVER: ${{ forgejo.server_url }}
-          REPO: ${{ forgejo.repository }}
         run: |
           set -euo pipefail
           archive=build/artifacts/maintenance_tracker.tar.gz
           sig="$archive.sig"
           test -f "$archive" && test -f "$sig"
-          download="$SERVER/$REPO/releases/download/$TAG/$(basename "$archive")"
+          # Public releases are served from the GitHub mirror, not from Forgejo.
+          download="https://github.com/thystra/maintenance_tracker/releases/download/$TAG/$(basename "$archive")"
+          # The App Store fetches anonymously; require the GitHub asset to match the signed archive.
+          public="$(mktemp)"
+          trap 'rm -f "$public"' EXIT
+          curl -sS -L --fail --proto '=https' --proto-redir '=https' "$download" -o "$public"
+          cmp -s "$public" "$archive" || { echo 'Public GitHub archive differs from the signed archive; not submitting.' >&2; exit 1; }
           bash "$GITHUB_WORKSPACE/scripts/publish-appstore.sh" --download "$download" --signature "$sig"
