@@ -410,7 +410,8 @@ onMounted(async () => {
 					<template v-for="ticket in list.items" :key="ticket.uuid">
 						<NcListItem
 							:name="t('maintenance_tracker', '{volume} {volumeUnit} at {odometer} {distanceUnit}', { volume: ticket.volume, volumeUnit: volumeUnitLabel(ticket.volumeUnit), odometer: ticket.odometer, distanceUnit: distanceUnitLabel(ticket.odometerUnit) })"
-							:forceDisplayActions="true">
+							:forceDisplayActions="true"
+							@click.prevent="can.manageInventory ? openEdit(ticket) : (filesFor = filesFor === ticket.uuid ? null : ticket.uuid)">
 							<template #subname>
 								{{ detailText(ticket) }}
 								<span

@@ -36,7 +36,7 @@ fixture_paths=(
 	lib/Service/AuditEventCatalog.php lib/Db/AuditMapper.php
 	lib/Db/ReadingMapper.php lib/Service/ReadingService.php lib/Service/MeterValueConverter.php lib/Service/MeterService.php
 	lib/Db/WorkDefinition.php lib/Db/WorkScheduleRule.php lib/Service/WorkDefinitionService.php lib/Service/WorkSchedulePolicy.php lib/Db/WorkScheduleRuleMapper.php
-	lib/Db/Activity.php lib/Service/ActivityService.php lib/Db/ActivityItemMapper.php lib/Db/ActivityMeterMapper.php
+	lib/Db/Activity.php lib/Service/ActivityService.php lib/Service/EditHistoryRepository.php lib/Db/ActivityItemMapper.php lib/Db/ActivityMeterMapper.php
 	lib/Service/DueStatePolicy.php lib/Service/MaintenanceStatusService.php
 	lib/Service/ForecastPolicy.php lib/Service/MaintenanceForecastService.php lib/Service/ReminderPolicyService.php lib/Service/MaintenanceOccurrenceService.php
 	lib/Db/MaintenanceOccurrenceMapper.php
@@ -361,9 +361,9 @@ copy_fixture
 python3 - "$tmp/fixture/lib/Service/ActivityService.php" <<'PY2'
 from pathlib import Path
 import sys
-p=Path(sys.argv[1]); s=p.read_text(); s=s.replace("['summary','notes']", "['performedAt','summary','notes']", 1); p.write_text(s)
+p=Path(sys.argv[1]); s=p.read_text(); s=s.replace("$this->editPolicy->assertFactsEditable(", "// bypassed(", 1); p.write_text(s)
 PY2
-expect_rejected 'mutable activity execution time' 'Activity updates must not allow performedAt or immutable child facts to be rewritten.' "$tmp/activity-performed-at-mutable.out"
+expect_rejected 'ungated mutable activity execution time' 'Full activity edits must enforce the workspace edit-history policy, record field diffs in maint_edit_history, and isolate child updates in ActivityEditRepository.' "$tmp/activity-performed-at-mutable.out"
 
 copy_fixture
 python3 - "$tmp/fixture/lib/Service/ActivityService.php" <<'PY2'

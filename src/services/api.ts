@@ -6,6 +6,7 @@
 import type {
 	Activity,
 	ActivityList,
+	ActivityUpdateInput,
 	Asset,
 	AssetList,
 	Assignment,
@@ -27,6 +28,9 @@ import type {
 	CreateSpecification,
 	CreateWorkDefinition,
 	CreateWorkGroup,
+	EditHistoryList,
+	EditPolicy,
+	EditPolicyMode,
 	MaintenanceForecastList,
 	MaintenanceOccurrenceList,
 	MaintenanceStatusList,
@@ -344,4 +348,30 @@ export async function getWorkspaceForecast(): Promise<WorkspaceForecast> {
 
 export async function getAudit(limit = 15): Promise<AuditEntry[]> {
 	return (data(await axios.get<OcsEnvelope<{ items: AuditEntry[] }>>(endpoint('/audit'), { ...requestOptions, params: { limit } }))).items
+}
+
+export async function getWorkDefinition(uuid: string): Promise<WorkDefinition> {
+	return data(await axios.get<OcsEnvelope<WorkDefinition>>(endpoint(`/work-definitions/${uuid}`), requestOptions))
+}
+
+export async function getActivity(uuid: string): Promise<Activity> {
+	return data(await axios.get<OcsEnvelope<Activity>>(endpoint(`/activities/${uuid}`), requestOptions))
+}
+
+export async function updateActivity(uuid: string, expectedRevision: number, activity: ActivityUpdateInput): Promise<Activity> {
+	return data(await axios.patch<OcsEnvelope<Activity>>(endpoint(`/activities/${uuid}`), { expectedRevision, activity }, requestOptions))
+}
+
+export async function getEditPolicy(): Promise<EditPolicy> {
+	const response = data(await axios.get<OcsEnvelope<{ policy: EditPolicy }>>(endpoint('/edit-policy'), requestOptions))
+	return response.policy
+}
+
+export async function updateEditPolicy(expectedRevision: number, policy: { mode?: EditPolicyMode, windowDays?: number }): Promise<EditPolicy> {
+	const response = data(await axios.put<OcsEnvelope<{ policy: EditPolicy }>>(endpoint('/edit-policy'), { expectedRevision, policy }, requestOptions))
+	return response.policy
+}
+
+export async function getEditHistory(entityType: 'activity' | 'fuel' | 'cost', entityUuid: string): Promise<EditHistoryList> {
+	return data(await axios.get<OcsEnvelope<EditHistoryList>>(endpoint(`/edit-history/${entityType}/${entityUuid}`), requestOptions))
 }

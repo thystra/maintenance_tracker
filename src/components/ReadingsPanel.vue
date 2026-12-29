@@ -178,7 +178,7 @@ onMounted(load)
 				:key="meter.uuid"
 				:name="meter.name"
 				:forceDisplayActions="true"
-				@click="expanded = expanded === meter.uuid ? null : meter.uuid">
+				@click.prevent="expanded = expanded === meter.uuid ? null : meter.uuid">
 				<template #icon>
 					<NcIconSvgWrapper :path="mdiGaugeEmpty" />
 				</template>

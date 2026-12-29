@@ -257,6 +257,8 @@ export interface Activity {
 	deletedAt: string | null
 	/** Active photos and attachments linked to this record (list endpoint only). */
 	evidenceCount?: number
+	lastEditedAt?: string | null
+	lastEditedBy?: string | null
 }
 export interface ActivityList { workspace: string, items: Activity[] }
 export interface CreateActivityItem { uuid: string, definitionUuid?: string | null, componentUuid?: string | null, title?: string, kind?: string, notes?: string | null }
@@ -418,4 +420,58 @@ export interface AuditEntry {
 	subjectType: string
 	subjectId: string
 	createdAt: string
+}
+
+export type EditPolicyMode = 'always' | 'within_days' | 'never'
+
+export interface EditPolicy {
+	mode: EditPolicyMode
+	windowDays: number
+	revision: number
+	source: 'default' | 'workspace'
+}
+
+export interface EditHistoryChange {
+	old: unknown
+	new: unknown
+}
+
+export interface EditHistoryEntry {
+	id: number
+	entityType: 'activity' | 'fuel' | 'cost'
+	entityUuid: string
+	editorUid: string
+	editedAt: string
+	changes: Record<string, EditHistoryChange>
+}
+
+export interface EditHistoryList {
+	workspace: string
+	entityType: string
+	entityUuid: string
+	items: EditHistoryEntry[]
+}
+
+export interface ActivityMeterEditInput {
+	uuid?: string
+	meterUuid: string
+	value: string | number
+	unit: string
+}
+
+export interface ActivityPartEditInput {
+	uuid?: string
+	partUuid: string
+	quantity: string | number
+	unit: string
+	vendorUuid?: string | null
+	notes?: string | null
+}
+
+export interface ActivityUpdateInput {
+	performedAt?: string
+	summary?: string | null
+	notes?: string | null
+	meters?: ActivityMeterEditInput[]
+	parts?: ActivityPartEditInput[]
 }

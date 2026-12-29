@@ -53,6 +53,7 @@ final class AuditEventCatalog {
 		'activity.archived' => ['subjectType' => 'activity', 'level' => 'info', 'detailKeys' => []],
 		'reminder_policy.created' => ['subjectType' => 'reminder_policy', 'level' => 'info', 'detailKeys' => []],
 		'reminder_policy.updated' => ['subjectType' => 'reminder_policy', 'level' => 'info', 'detailKeys' => []],
+		'edit_policy.updated' => ['subjectType' => 'edit_policy', 'level' => 'info', 'detailKeys' => ['mode', 'windowDays']],
 		'workspace_profile.created' => ['subjectType' => 'workspace_profile', 'level' => 'info', 'detailKeys' => ['profileKey', 'profileVersion']],
 		'workspace_profile.updated' => ['subjectType' => 'workspace_profile', 'level' => 'info', 'detailKeys' => ['profileKey', 'profileVersion']],
 		'workspace_profile.archived' => ['subjectType' => 'workspace_profile', 'level' => 'info', 'detailKeys' => []],

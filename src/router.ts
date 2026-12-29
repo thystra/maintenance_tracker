@@ -7,10 +7,12 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import DashboardView from './views/DashboardView.vue'
 import ItemDetailView from './views/ItemDetailView.vue'
 import ItemsView from './views/ItemsView.vue'
+import LogDetailView from './views/LogDetailView.vue'
 import PartsView from './views/PartsView.vue'
 import ProfileEditorView from './views/ProfileEditorView.vue'
 import ProfilesView from './views/ProfilesView.vue'
 import SettingsView from './views/SettingsView.vue'
+import TaskDetailView from './views/TaskDetailView.vue'
 import VendorsView from './views/VendorsView.vue'
 import { t } from './l10n.ts'
 
@@ -21,6 +23,8 @@ export const router = createRouter({
 	routes: [
 		{ path: '/', name: 'dashboard', component: DashboardView, meta: { title: () => t('maintenance_tracker', 'Dashboard') } },
 		{ path: '/items', name: 'items', component: ItemsView, meta: { title: () => t('maintenance_tracker', 'Items') } },
+		{ path: '/items/:uuid/tasks/:definitionUuid', name: 'task-detail', component: TaskDetailView, props: true, meta: { title: () => t('maintenance_tracker', 'Task') } },
+		{ path: '/items/:uuid/log/:activityUuid', name: 'log-detail', component: LogDetailView, props: true, meta: { title: () => t('maintenance_tracker', 'Log entry') } },
 		{ path: '/items/:uuid/:tab?', name: 'item', component: ItemDetailView, props: true, meta: { title: () => t('maintenance_tracker', 'Item') } },
 		{ path: '/parts', name: 'parts', component: PartsView, meta: { title: () => t('maintenance_tracker', 'Parts') } },
 		{ path: '/vendors', name: 'vendors', component: VendorsView, meta: { title: () => t('maintenance_tracker', 'Vendors') } },

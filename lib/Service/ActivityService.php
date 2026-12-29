@@ -8,6 +8,7 @@ namespace OCA\MaintenanceTracker\Service;
 
 use DateTimeImmutable;
 use OCA\MaintenanceTracker\Db\Activity;
+use OCA\MaintenanceTracker\Db\ActivityEditRepository;
 use OCA\MaintenanceTracker\Db\ActivityItem;
 use OCA\MaintenanceTracker\Db\ActivityItemMapper;
 use OCA\MaintenanceTracker\Db\ActivityMapper;
@@ -39,6 +40,10 @@ final class ActivityService {
 		private ChangeJournal $journal,
 		private ITimeFactory $timeFactory,
 		private EvidenceRepository $evidence,
+		private EditPolicyService $editPolicy,
+		private EditHistoryService $editHistory,
+		private ActivityEditRepository $editRepo,
+		private UuidGenerator $uuidGenerator,
 	) {}
 
 	/** @return list<array<string,mixed>> */
@@ -47,11 +52,16 @@ final class ActivityService {
 		$workspaceId = $context->workspace()->getId();
 		$activities = $this->mapper->findForAsset($workspaceId, $asset->getId());
 		$counts = $this->evidence->countActiveForTargets($workspaceId, 'activity', array_map(fn(Activity $a): int => $a->getId(), $activities));
-		return array_map(fn(Activity $a): array => $this->toApi($context, $a) + ['evidenceCount' => $counts[$a->getId()] ?? 0], $activities);
+		$edits = $this->editHistory->latestByUuid($workspaceId, 'activity', array_map(fn(Activity $a): string => $a->getUuid(), $activities));
+		return array_map(fn(Activity $a): array => $this->toApi($context, $a, $edits[$a->getUuid()] ?? null) + ['evidenceCount' => $counts[$a->getId()] ?? 0], $activities);
 	}
 
 	/** @return array<string,mixed> */
-	public function show(WorkspaceContext $context, string $uuid): array { return $this->toApi($context, $this->find($context, $uuid)); }
+	public function show(WorkspaceContext $context, string $uuid): array {
+		$a = $this->find($context, $uuid);
+		$edits = $this->editHistory->latestByUuid($context->workspace()->getId(), 'activity', [$a->getUuid()]);
+		return $this->toApi($context, $a, $edits[$a->getUuid()] ?? null);
+	}
 
 	public function find(WorkspaceContext $context, string $uuid, bool $includeDeleted=false): Activity {
 		try { return $this->mapper->findByUuid($context->workspace()->getId(), $this->uuid($uuid, 'uuid'), $includeDeleted); }
@@ -101,15 +111,172 @@ final class ActivityService {
 	/** @param array<string,mixed> $input @return array<string,mixed> */
 	public function update(WorkspaceContext $context, string $uuid, int $expectedRevision, array $input): array {
 		if ($expectedRevision < 1) throw new ValidationException('expectedRevision must be positive');
-		$this->known($input, ['summary','notes'], 'activity update');
+		$this->known($input, ['summary','notes','performedAt','meters','parts'], 'activity update');
 		$a = $this->find($context, $uuid);
 		if ($a->getRevision() !== $expectedRevision) throw new RevisionConflictException('The activity has changed since it was last read');
-		if (array_key_exists('summary',$input)) $a->setSummary($this->optionalText($input['summary'],'summary',255));
-		if (array_key_exists('notes',$input)) $a->setNotes($this->optionalText($input['notes'],'notes',20000));
-		$a->setRevision($expectedRevision+1); $a->setUpdatedAt($this->timeFactory->getTime());
-		if (!$this->mapper->updateWithExpectedRevision($a,$expectedRevision)) throw new RevisionConflictException('The activity has changed since it was last read');
-		$this->journal->record($a->getWorkspaceId(),'activity',$a->getUuid(),'upsert',$a->getRevision(),$a->getUpdatedAt());
-		return $this->toApi($context,$a);
+		$now = $this->timeFactory->getTime();
+		$factKeys = array_intersect(array_keys($input), ['summary', 'performedAt', 'meters', 'parts']);
+		if ($factKeys !== []) {
+			$this->editPolicy->assertFactsEditable($context, $a->getCreatedAt(), $now);
+		}
+
+		$wsId = $context->workspace()->getId();
+		$existingMeters = $this->meterSnapshots->findForActivity($wsId, $a->getId());
+		$existingParts = $this->activityParts->forActivity($context, $a);
+		$before = [
+			'performedAt' => $this->formatTimestamp($a->getPerformedAt()),
+			'summary' => $a->getSummary(),
+			'notes' => $a->getNotes(),
+			'meters' => array_map(static fn(ActivityMeter $m): array => [
+				'meterUuid' => $m->getMeterUuid(),
+				'meterName' => $m->getMeterName(),
+				'value' => $m->getOriginalValue(),
+				'unit' => $m->getOriginalUnit(),
+			], $existingMeters),
+			'parts' => array_map(static fn(array $p): array => [
+				'partUuid' => $p['partUuid'],
+				'description' => $p['description'],
+				'quantity' => $p['quantity'],
+				'unit' => $p['unit'],
+				'vendorUuid' => $p['vendorUuid'],
+				'notes' => $p['notes'],
+			], $existingParts),
+		];
+
+		if (array_key_exists('summary', $input)) {
+			$a->setSummary($this->optionalText($input['summary'], 'summary', 255));
+		}
+		if (array_key_exists('notes', $input)) {
+			$a->setNotes($this->optionalText($input['notes'], 'notes', 20000));
+		}
+		if (array_key_exists('performedAt', $input)) {
+			$a->setPerformedAt($this->timestamp($input['performedAt'], 'performedAt'));
+		}
+
+		if (array_key_exists('meters', $input)) {
+			if (!is_array($input['meters']) || !array_is_list($input['meters'])) {
+				throw new ValidationException('meters must be an array');
+			}
+			$byMeterUuid = [];
+			foreach ($existingMeters as $em) {
+				$byMeterUuid[$em->getMeterUuid()] = $em;
+			}
+			$seenMeters = [];
+			$newSnapshots = [];
+			foreach ($input['meters'] as $position => $rawMeter) {
+				if (!is_array($rawMeter)) {
+					throw new ValidationException('activity meters must be objects');
+				}
+				$this->known($rawMeter, ['uuid', 'meterUuid', 'value', 'unit'], 'activity meter edit');
+				foreach (['meterUuid', 'value', 'unit'] as $req) {
+					if (!array_key_exists($req, $rawMeter)) {
+						throw new ValidationException("activity meter {$req} is required");
+					}
+				}
+				$meterUuid = $this->uuid($rawMeter['meterUuid'], 'meterUuid');
+				if (isset($seenMeters[$meterUuid])) {
+					throw new ValidationException('Duplicate meterUuid in activity meters');
+				}
+				$seenMeters[$meterUuid] = true;
+				$meter = $this->meters->find($context, $meterUuid, true);
+				if ($meter->getAssetId() !== $a->getAssetId()) {
+					throw new ValidationException('meterUuid must belong to the activity asset');
+				}
+				$conv = $this->meterValues->toCanonical($meter->getDimension(), $rawMeter['value'], $rawMeter['unit']);
+				$prev = $byMeterUuid[$meterUuid] ?? null;
+				if (
+					$prev !== null
+					&& $prev->getCanonicalValue() === $conv['canonicalValue']
+					&& $prev->getOriginalUnit() === $conv['originalUnit']
+					&& $prev->getObservedAt() === $a->getPerformedAt()
+				) {
+					$prev->setPosition($position);
+					$newSnapshots[] = $prev;
+					continue;
+				}
+				$readingPayload = [
+					'uuid' => $this->uuidGenerator->generate(),
+					'observedAt' => $this->formatTimestamp($a->getPerformedAt()),
+					'value' => $conv['originalValue'],
+					'unit' => $conv['originalUnit'],
+					'source' => ['type' => 'activity', 'reference' => $a->getUuid()],
+				];
+				if ($prev !== null) {
+					$createdReading = $this->readings->correct($context, $prev->getReadingUuid(), $readingPayload);
+				} else {
+					$createdReading = $this->readings->create($context, $meter->getUuid(), $readingPayload, true);
+				}
+				$readingEntity = $this->readings->find($context, (string)$createdReading['uuid']);
+				$snap = new ActivityMeter();
+				$snap->setWorkspaceId($wsId);
+				$snap->setActivityId($a->getId());
+				$snap->setUuid(isset($rawMeter['uuid']) ? $this->uuid($rawMeter['uuid'], 'uuid') : ($prev !== null ? $prev->getUuid() : $this->uuidGenerator->generate()));
+				$snap->setPosition($position);
+				$snap->setMeterId($meter->getId());
+				$snap->setMeterUuid($meter->getUuid());
+				$snap->setMeterName($meter->getName());
+				$snap->setReadingId($readingEntity->getId());
+				$snap->setReadingUuid($readingEntity->getUuid());
+				$snap->setObservedAt($readingEntity->getObservedAt());
+				$snap->setCanonicalValue($readingEntity->getCanonicalValue());
+				$snap->setOriginalValue($readingEntity->getOriginalValue());
+				$snap->setOriginalUnit($readingEntity->getOriginalUnit());
+				$newSnapshots[] = $snap;
+			}
+			$this->editRepo->replaceMeters($wsId, $a->getId(), $newSnapshots);
+		}
+
+		if (array_key_exists('parts', $input)) {
+			if (!is_array($input['parts']) || !array_is_list($input['parts'])) {
+				throw new ValidationException('parts must be an array');
+			}
+			$normalizedParts = [];
+			foreach ($input['parts'] as $entry) {
+				if (is_array($entry) && !array_key_exists('uuid', $entry)) {
+					$entry['uuid'] = $this->uuidGenerator->generate();
+				}
+				$normalizedParts[] = $entry;
+			}
+			$validatedParts = $this->activityParts->validateList($normalizedParts);
+			$existingPartUuids = array_map(static fn(array $p): string => (string)$p['uuid'], $existingParts);
+			$partRows = $this->activityParts->prepareRows($context, $a, $validatedParts, $existingPartUuids);
+			$this->editRepo->replaceParts($wsId, $a->getId(), $partRows);
+		}
+
+		$a->setRevision($expectedRevision + 1);
+		$a->setUpdatedAt($now);
+		if (!$this->mapper->updateWithExpectedRevision($a, $expectedRevision)) {
+			throw new RevisionConflictException('The activity has changed since it was last read');
+		}
+		$this->journal->record($a->getWorkspaceId(), 'activity', $a->getUuid(), 'upsert', $a->getRevision(), $a->getUpdatedAt());
+
+		$afterMeters = $this->meterSnapshots->findForActivity($wsId, $a->getId());
+		$afterParts = $this->activityParts->forActivity($context, $a);
+		$after = [
+			'performedAt' => $this->formatTimestamp($a->getPerformedAt()),
+			'summary' => $a->getSummary(),
+			'notes' => $a->getNotes(),
+			'meters' => array_map(static fn(ActivityMeter $m): array => [
+				'meterUuid' => $m->getMeterUuid(),
+				'meterName' => $m->getMeterName(),
+				'value' => $m->getOriginalValue(),
+				'unit' => $m->getOriginalUnit(),
+			], $afterMeters),
+			'parts' => array_map(static fn(array $p): array => [
+				'partUuid' => $p['partUuid'],
+				'description' => $p['description'],
+				'quantity' => $p['quantity'],
+				'unit' => $p['unit'],
+				'vendorUuid' => $p['vendorUuid'],
+				'notes' => $p['notes'],
+			], $afterParts),
+		];
+		$diff = EditHistoryPolicy::buildDiff($before, $after);
+		if ($diff !== []) {
+			$this->editHistory->record($context, 'activity', $a->getUuid(), $diff, $now);
+		}
+		$edits = $this->editHistory->latestByUuid($wsId, 'activity', [$a->getUuid()]);
+		return $this->toApi($context, $a, $edits[$a->getUuid()] ?? null);
 	}
 
 	/** @return array<string,mixed> */
@@ -150,7 +317,8 @@ final class ActivityService {
 		return $this->activityParts->matches($c, $a, $input['parts'] ?? null);
 	}
 
-	/** @return array<string,mixed> */ private function toApi(WorkspaceContext $c, Activity $a): array {return ['uuid'=>$a->getUuid(),'performedAt'=>$this->formatTimestamp($a->getPerformedAt()),'summary'=>$a->getSummary(),'notes'=>$a->getNotes(),'revision'=>$a->getRevision(),'items'=>array_map(fn(ActivityItem $r)=>['uuid'=>$r->getUuid(),'definitionUuid'=>$r->getDefinitionUuid(),'componentUuid'=>$r->getComponentUuid(),'componentName'=>$r->getComponentName(),'title'=>$r->getTitle(),'kind'=>$r->getKind(),'notes'=>$r->getNotes()],$this->items->findForActivity($a->getWorkspaceId(),$a->getId())),'meters'=>array_map(fn(ActivityMeter $r)=>['uuid'=>$r->getUuid(),'meterUuid'=>$r->getMeterUuid(),'meterName'=>$r->getMeterName(),'readingUuid'=>$r->getReadingUuid(),'observedAt'=>$this->formatTimestamp($r->getObservedAt()),'canonicalValue'=>$r->getCanonicalValue(),'originalValue'=>$r->getOriginalValue(),'originalUnit'=>$r->getOriginalUnit()],$this->meterSnapshots->findForActivity($a->getWorkspaceId(),$a->getId())),'parts'=>$this->activityParts->forActivity($c,$a),'createdAt'=>$this->formatTimestamp($a->getCreatedAt()),'updatedAt'=>$this->formatTimestamp($a->getUpdatedAt()),'deletedAt'=>$a->getDeletedAt()===null?null:$this->formatTimestamp($a->getDeletedAt())];}
+	/** @return array<string,mixed> */ /** @param array{lastEditedAt:string,lastEditedBy:string}|null $lastEdit */
+	private function toApi(WorkspaceContext $c, Activity $a, ?array $lastEdit = null): array {return ['uuid'=>$a->getUuid(),'performedAt'=>$this->formatTimestamp($a->getPerformedAt()),'summary'=>$a->getSummary(),'notes'=>$a->getNotes(),'revision'=>$a->getRevision(),'items'=>array_map(fn(ActivityItem $r)=>['uuid'=>$r->getUuid(),'definitionUuid'=>$r->getDefinitionUuid(),'componentUuid'=>$r->getComponentUuid(),'componentName'=>$r->getComponentName(),'title'=>$r->getTitle(),'kind'=>$r->getKind(),'notes'=>$r->getNotes()],$this->items->findForActivity($a->getWorkspaceId(),$a->getId())),'meters'=>array_map(fn(ActivityMeter $r)=>['uuid'=>$r->getUuid(),'meterUuid'=>$r->getMeterUuid(),'meterName'=>$r->getMeterName(),'readingUuid'=>$r->getReadingUuid(),'observedAt'=>$this->formatTimestamp($r->getObservedAt()),'canonicalValue'=>$r->getCanonicalValue(),'originalValue'=>$r->getOriginalValue(),'originalUnit'=>$r->getOriginalUnit()],$this->meterSnapshots->findForActivity($a->getWorkspaceId(),$a->getId())),'parts'=>$this->activityParts->forActivity($c,$a),'createdAt'=>$this->formatTimestamp($a->getCreatedAt()),'updatedAt'=>$this->formatTimestamp($a->getUpdatedAt()),'deletedAt'=>$a->getDeletedAt()===null?null:$this->formatTimestamp($a->getDeletedAt())];}
 	private function componentByUuid(WorkspaceContext $c,string $uuid):Component{try{return $this->components->findByUuid($c->workspace()->getId(),$uuid,true);}catch(DoesNotExistException){throw new NotFoundException('Component not found');}}
 	private function componentById(WorkspaceContext $c,int $id):Component{try{return $this->components->findById($c->workspace()->getId(),$id,true);}catch(DoesNotExistException){throw new NotFoundException('Component not found');}}
 	private function timestamp(mixed $v,string $f):int{if(!is_string($v)||preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/D',trim($v))!==1)throw new ValidationException("{$f} must include seconds and a timezone");$d=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:sP',str_replace('Z','+00:00',trim($v)));$e=DateTimeImmutable::getLastErrors();if($d===false||(is_array($e)&&($e['warning_count']>0||$e['error_count']>0))||$d->getTimestamp()<0)throw new ValidationException("{$f} is not a valid timestamp");return $d->getTimestamp();}

@@ -94,6 +94,7 @@ async function remove(): Promise<void> {
 			<template v-for="definition in active" :key="definition.uuid">
 				<NcListItem
 					:name="definition.title"
+					:to="{ name: 'task-detail', params: { uuid: assetUuid, definitionUuid: definition.uuid } }"
 					:forceDisplayActions="true">
 					<template #subname>
 						{{ [scheduleLabel(definition.schedule), componentName(definition.componentUuid), groupName(definition.groupUuid)].filter(Boolean).join(' · ') }}

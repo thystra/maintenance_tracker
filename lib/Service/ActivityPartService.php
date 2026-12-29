@@ -113,6 +113,52 @@ final class ActivityPartService {
 		}
 	}
 
+	/**
+	 * Validates and resolves part/vendor snapshots for an audited activity edit.
+	 *
+	 * @param list<array<string,mixed>> $parts validated by validateList()
+	 * @param list<string> $allowExistingUuids UUIDs already belonging to this activity
+	 * @return list<array<string,mixed>>
+	 */
+	public function prepareRows(WorkspaceContext $context, Activity $activity, array $parts, array $allowExistingUuids = []): array {
+		$workspaceId = $context->workspace()->getId();
+		$rows = [];
+		foreach ($parts as $position => $p) {
+			if (!in_array($p['uuid'], $allowExistingUuids, true) && $this->repository->uuidExists($p['uuid'])) {
+				throw new RevisionConflictException('An activity or child UUID already exists');
+			}
+			$part = $this->catalog->findPartByUuid($workspaceId, $p['partUuid']);
+			if ($part === null) {
+				throw new ValidationException('Activity part references an unknown or archived part');
+			}
+			$vendor = null;
+			if ($p['vendorUuid'] !== null) {
+				$vendor = $this->catalog->findVendorByUuid($workspaceId, $p['vendorUuid']);
+				if ($vendor === null) {
+					throw new ValidationException('Activity part references an unknown or archived vendor');
+				}
+			}
+			$rows[] = [
+				'workspace_id' => $workspaceId,
+				'activity_id' => $activity->getId(),
+				'uuid' => $p['uuid'],
+				'position' => $position,
+				'part_id' => (int)$part['id'],
+				'part_uuid' => (string)$part['uuid'],
+				'manufacturer' => (string)$part['manufacturer'],
+				'part_number' => (string)$part['part_number'],
+				'description' => (string)$part['description'],
+				'quantity_milli' => $p['quantityMilli'],
+				'quantity_unit' => $p['unit'],
+				'vendor_id' => $vendor === null ? null : (int)$vendor['id'],
+				'vendor_uuid' => $vendor === null ? null : (string)$vendor['uuid'],
+				'vendor_name' => $vendor === null ? null : (string)$vendor['name'],
+				'notes' => $p['notes'],
+			];
+		}
+		return $rows;
+	}
+
 	/** Idempotent-retry comparison of the semantic parts payload. */
 	public function matches(WorkspaceContext $context, Activity $activity, mixed $raw): bool {
 		$requested = $this->validateList($raw);

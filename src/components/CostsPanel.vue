@@ -228,7 +228,7 @@ onMounted(load)
 					:name="entry.description"
 					:forceDisplayActions="true"
 					data-test="cost-row"
-					@click="activateRow(entry, $event)">
+					@click.prevent="activateRow(entry, $event)">
 					<template #subname>
 						{{ [formatDate(entry.incurredOn), categoryLabels[entry.category], entry.vendorName].filter(Boolean).join(' · ') }}
 						<span

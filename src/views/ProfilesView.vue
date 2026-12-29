@@ -235,7 +235,8 @@ onMounted(load)
 						v-for="profile in bundledProfiles"
 						:key="profile.contentHash"
 						:name="profile.name"
-						:forceDisplayActions="true">
+						:forceDisplayActions="true"
+						@click.prevent>
 						<template #subname>
 							{{ summary(profile) }}
 						</template>

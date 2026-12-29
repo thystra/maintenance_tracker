@@ -187,7 +187,7 @@ onMounted(load)
 						:name="part.description"
 						:active="expanded === part.uuid"
 						:forceDisplayActions="true"
-						@click="expanded = expanded === part.uuid ? null : part.uuid">
+						@click.prevent="expanded = expanded === part.uuid ? null : part.uuid">
 						<template #subname>
 							{{ subname(part) }}
 						</template>

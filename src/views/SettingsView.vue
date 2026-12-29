@@ -14,6 +14,7 @@ import AboutSettings from '../components/settings/AboutSettings.vue'
 import CategoriesSettings from '../components/settings/CategoriesSettings.vue'
 import CostSettings from '../components/settings/CostSettings.vue'
 import DataSettings from '../components/settings/DataSettings.vue'
+import EditHistorySettings from '../components/settings/EditHistorySettings.vue'
 import ForecastSettings from '../components/settings/ForecastSettings.vue'
 import MembersSettings from '../components/settings/MembersSettings.vue'
 import RemindersSettings from '../components/settings/RemindersSettings.vue'
@@ -27,6 +28,7 @@ const sections = [
 	{ id: 'members', label: t('maintenance_tracker', 'Members and ownership'), description: t('maintenance_tracker', 'Who can use this workspace, their roles, and handing it over.'), component: MembersSettings },
 	{ id: 'costs', label: t('maintenance_tracker', 'Costs and currency'), description: t('maintenance_tracker', 'Currency, tax lines and multiple currencies.'), component: CostSettings },
 	{ id: 'forecast', label: t('maintenance_tracker', 'Due soon window'), description: t('maintenance_tracker', 'How early tasks are flagged as due soon.'), component: ForecastSettings },
+	{ id: 'editing', label: t('maintenance_tracker', 'Editing history'), description: t('maintenance_tracker', 'Control whether past log entries can be edited after creation.'), component: EditHistorySettings },
 	{ id: 'reminders', label: t('maintenance_tracker', 'Reminders and calendar'), description: t('maintenance_tracker', 'Your notifications and calendar entries.'), component: RemindersSettings },
 	{ id: 'categories', label: t('maintenance_tracker', 'Categories'), description: t('maintenance_tracker', 'How items are grouped.'), component: CategoriesSettings },
 	{ id: 'data', label: t('maintenance_tracker', 'Export and restore'), description: t('maintenance_tracker', 'Download your data or restore a backup.'), component: DataSettings },

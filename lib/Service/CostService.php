@@ -33,6 +33,8 @@ final class CostService {
 		private ChangeJournal $journal,
 		private ITimeFactory $timeFactory,
 		private EvidenceRepository $evidence,
+		private EditPolicyService $editPolicy,
+		private EditHistoryService $editHistory,
 	) {
 	}
 
@@ -162,6 +164,17 @@ final class CostService {
 		CatalogInput::known($input, self::UPDATE_FIELDS, 'cost update');
 		$row = $this->findRow($context, $uuid);
 		$this->assertRevision($row, $expectedRevision);
+		if (array_diff(array_keys($input), ['notes']) !== []) {
+			$this->editPolicy->assertFactsEditable($context, (int)$row['created_at']);
+		}
+		$beforeEdit = [
+			'incurredOn' => (string)$row['incurred_on'],
+			'category' => (string)$row['category'],
+			'description' => (string)$row['description'],
+			'amount' => CostPolicy::formatAmount((int)$row['amount_minor'], (string)$row['currency']),
+			'currency' => (string)$row['currency'],
+			'notes' => $row['notes'],
+		];
 		$workspaceId = $context->workspace()->getId();
 		$settings = $this->settings($context);
 		$changes = [];
@@ -193,7 +206,17 @@ final class CostService {
 		if (array_key_exists('partUuid', $input)) {
 			$changes['part_id'] = $this->partId($workspaceId, $input['partUuid']);
 		}
-		return $this->write($context, $row, $expectedRevision, $changes, 'upsert');
+		$result = $this->write($context, $row, $expectedRevision, $changes, 'upsert');
+		$afterEdit = [
+			'incurredOn' => $result['incurredOn'],
+			'category' => $result['category'],
+			'description' => $result['description'],
+			'amount' => $result['amount'],
+			'currency' => $result['currency'],
+			'notes' => $result['notes'],
+		];
+		$this->editHistory->record($context, 'cost', (string)$row['uuid'], EditHistoryPolicy::buildDiff($beforeEdit, $afterEdit));
+		return $result;
 	}
 
 	/** @return array<string,mixed> */

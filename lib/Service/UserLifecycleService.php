@@ -65,6 +65,8 @@ final class UserLifecycleService {
 		'maint_components',
 		'maint_categories',
 		'maint_changes',
+		'maint_edit_history',
+		'maint_edit_policy',
 		'maint_audit',
 		'maint_asset_grp',
 		'maint_item_groups',

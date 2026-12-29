@@ -1018,3 +1018,11 @@ Delivery happens in background jobs (`occ maintenance_tracker:integrations:run` 
 - Nextcloud Activity (filter “Maintenance”, types `maintenance_tracker_maintenance`, `maintenance_tracker_evidence`, `maintenance_tracker_membership`, `maintenance_tracker_ownership`).
 - Notifications: `transfer_offered` (object `ownership_transfer`), `transfer_declined` and `transfer_expired` (object `ownership_transfer_result`), and `maintenance_due_soon`, `maintenance_due`, `maintenance_overdue` (object `work_definition`, id = definition UUID).
 - Calendar: all-day `Maintenance due` events with UID `maintenance-tracker-<sha256>@maintenance-tracker`.
+
+
+## Task & Log Entry Editing, Edit Policy, and Edit History (0.1.31)
+
+- `PATCH /api/v1/activities/{uuid}` — Accepts `performedAt`, `summary`, `notes`, `meters`, and `parts` in addition to header notes. Fact edits enforce the workspace edit-history policy (`maint_edit_policy`), isolate child snapshot updates in `ActivityEditRepository` (creating superseding readings so `maint_readings` stays append-only), and record field diffs in `maint_edit_history`.
+- `GET /api/v1/edit-policy` — Returns the workspace's old-entry editing policy (`mode`: `always`, `within_days`, or `never`; `windowDays`; `revision`; `source`).
+- `PUT /api/v1/edit-policy` — Updates the workspace's old-entry editing policy (Owner/Manager, `inventory.manage`).
+- `GET /api/v1/edit-history/{entityType}/{entityUuid}` — Returns append-only field-level edit history for an `activity`, `fuel`, or `cost` entry.

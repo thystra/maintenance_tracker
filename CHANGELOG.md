@@ -12,6 +12,20 @@ Every change set now bumps the app version by one patch level (in
 `package-lock.json`, checked by `npm run validate:project`) and gets its own
 section below, so upgrades run new migrations. Versions are not tagged.
 
+## [0.1.31] - 2026-12-28
+
+### Added
+
+- Dedicated task detail page (`#/items/:uuid/tasks/:definitionUuid`) showing instructions (with line breaks preserved), due status, linked manuals/files, and complete chronological completion history.
+- Dedicated log-entry detail page (`#/items/:uuid/log/:activityUuid`) with full editing of date, summary, meter readings, parts used, linked costs, notes, and attachments.
+- Append-only edit history audit trail (`maint_edit_history`, `GET /api/v1/edit-history/{entityType}/{entityUuid}`) recording every field-level edit with editor, timestamp, and old/new values, displayed on log entries as an expandable edit history.
+- Workspace-level old-entry editing policy (`maint_edit_policy`, `GET/PUT /api/v1/edit-policy`, Settings -> Editing history) configurable by owners and managers (Always allow, Allow within N days, or Never allow full edits after creation — notes and attachments only).
+
+### Fixed
+
+- Clicking task, fill-up, cost, meter, vendor, part, or settings list rows no longer triggers `NcListItem`'s default `href="#"` fallback and jumps back to the dashboard.
+- Fixed internal server errors when editing maintenance entries, fill-ups and costs, and when changing the editing policy. Edit history now records the signed-in user.
+
 ## [0.1.30] - 2026-12-28
 
 ### Added

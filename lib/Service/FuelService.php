@@ -53,6 +53,8 @@ final class FuelService {
 		private ReadingMapper $readingRows,
 		private AuthorizationCatalog $authorization,
 		private EvidenceRepository $evidence,
+		private EditPolicyService $editPolicy,
+		private EditHistoryService $editHistory,
 	) {
 	}
 
@@ -289,6 +291,17 @@ final class FuelService {
 		$workspaceId = $context->workspace()->getId();
 		$row = $this->ticketRow($workspaceId, $uuid);
 		self::assertRevision($row, $expectedRevision, 'fuel ticket');
+		if (array_diff(array_keys($input), ['notes']) !== []) {
+			$this->editPolicy->assertFactsEditable($context, (int)$row['created_at']);
+		}
+		$beforeEdit = [
+			'filledAt' => gmdate('Y-m-d\\TH:i:s\\Z', (int)$row['filled_at']),
+			'odometer' => (string)$row['odometer_value'],
+			'volume' => (string)$row['volume_value'],
+			'station' => $row['station'],
+			'fuelType' => $row['fuel_type'],
+			'notes' => $row['notes'],
+		];
 		$asset = $this->assets->findById($context, (int)$row['asset_id']);
 		$changes = [];
 		if (array_key_exists('filledAt', $input)) {
@@ -330,6 +343,15 @@ final class FuelService {
 			throw new RevisionConflictException('The fuel ticket revision does not match');
 		}
 		$this->journal->record($workspaceId, 'fuel', (string)$row['uuid'], 'upsert', $expectedRevision + 1, $now);
+		$afterEdit = [
+			'filledAt' => gmdate('Y-m-d\\TH:i:s\\Z', (int)$merged['filled_at']),
+			'odometer' => (string)$merged['odometer_value'],
+			'volume' => (string)$merged['volume_value'],
+			'station' => $merged['station'],
+			'fuelType' => $merged['fuel_type'],
+			'notes' => $merged['notes'],
+		];
+		$this->editHistory->record($context, 'fuel', (string)$row['uuid'], EditHistoryPolicy::buildDiff($beforeEdit, $afterEdit), $now);
 		return $this->ticketToApi($this->ticketRow($workspaceId, $uuid));
 	}
 
