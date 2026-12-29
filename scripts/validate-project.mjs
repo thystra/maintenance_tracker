@@ -570,7 +570,10 @@ function ciJob(name) {
 	const next = rest.slice(1).search(/\n {2}[a-z][\w-]*:\n/)
 	return next < 0 ? rest : rest.slice(0, next + 1)
 }
-const ciTriggers = forgejoCi.slice(forgejoCi.indexOf('\non:\n'), forgejoCi.indexOf('\npermissions:'))
+const ciTriggerStart = forgejoCi.indexOf('\non:\n')
+const ciTriggerRest = ciTriggerStart < 0 ? '' : forgejoCi.slice(ciTriggerStart + 4)
+const ciTriggerEnd = ciTriggerRest.search(/\n[A-Za-z][\w-]*:/)
+const ciTriggers = ciTriggerStart < 0 || ciTriggerEnd < 0 ? '' : forgejoCi.slice(ciTriggerStart, ciTriggerStart + 4 + ciTriggerEnd + 1)
 const upgradeBases = await read('tests/integration/upgrade-bases.sh')
 const upgradeNeeded = await read('scripts/upgrade-needed.sh')
 const upgradeJob = ciJob('upgrade')

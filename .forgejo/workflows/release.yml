@@ -14,8 +14,6 @@ on:
         description: 'Also submit to the App Store (requires repository opt-in and secrets)'
         type: boolean
         default: false
-permissions:
-  contents: read
 jobs:
   frontend:
     name: Validate tagged source and frontend
@@ -75,8 +73,6 @@ jobs:
     needs: frontend
     runs-on: forgejo-workstation
     timeout-minutes: 30
-    permissions:
-      contents: write
     # This qualified PHP image has Node for JS actions, but NOT npm or Python.
     container:
       image: forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-php@sha256:d957cf0537413a4154e7c8fad4991b3489ed43cd4f4ab82cff0de355868be1a7
