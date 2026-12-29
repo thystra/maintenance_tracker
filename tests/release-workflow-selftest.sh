@@ -242,6 +242,62 @@ gh_reset
 GH_RELEASE_TOKEN='' GH_MODE=new bash "$root/scripts/publish-github-release.sh" > "$tmp/gh-notoken.out" 2>&1 && exit 1
 [ ! -s "$MOCK_LOG" ]
 
+# Workflow-style paths: the release workflow runs in release-source and leaves
+# ARTIFACT_DIR unset, so the relative default build/artifacts is used.
+ws="$tmp/release-source"
+mkdir -p "$ws/build/artifacts" "$ws/custom artifacts"
+cp "$tmp/artifacts/"* "$ws/build/artifacts/"
+cp "$tmp/artifacts/"* "$ws/custom artifacts/"
+cp "$tmp/CHANGELOG.md" "$ws/CHANGELOG.md"
+gh_path_run() { # gh_path_run relative|default MODE
+ local path_case="$1" run_mode="$2"
+ (
+  cd "$ws"
+  if [ "$path_case" = default ]; then
+   unset ARTIFACT_DIR
+  else
+   export ARTIFACT_DIR="custom artifacts"
+  fi
+  gh_run "$run_mode"
+ )
+}
+for path_case in relative default; do
+ gh_reset
+ if ! gh_path_run "$path_case" new > "$tmp/gh-path.out" 2>&1; then
+  cat "$tmp/gh-path.out" >&2; echo "GitHub publisher failed with $path_case artifact path." >&2; exit 1
+ fi
+ [ "$(posts)" = 4 ]
+ grep -q '^maintenance_tracker.tar.gz: OK$' "$tmp/gh-path.out"
+ grep -q 'GitHub release v1.2.3 is public:' "$tmp/gh-path.out"
+ for f in maintenance_tracker.tar.gz maintenance_tracker.tar.gz.sha256 maintenance_tracker.tar.gz.sig; do cmp "$gh/uploaded/$f" "$tmp/artifacts/$f"; done
+
+ # The original run already created the release and uploaded all three assets.
+ : > "$MOCK_LOG"
+ if ! gh_path_run "$path_case" resume > "$tmp/gh-path-resume.out" 2>&1; then
+  cat "$tmp/gh-path-resume.out" >&2; exit 1
+ fi
+ [ "$(posts)" = 0 ]
+ grep -q 'Resuming existing GitHub release v1.2.3' "$tmp/gh-path-resume.out"
+ [ "$(grep -c 'Already attached identical' "$tmp/gh-path-resume.out")" = 3 ]
+ grep -q '^maintenance_tracker.tar.gz: OK$' "$tmp/gh-path-resume.out"
+ grep -q 'GitHub release v1.2.3 is public:' "$tmp/gh-path-resume.out"
+
+ # A different existing signature must still stop the resume without writes.
+ printf 'different signature\n' > "$gh/uploaded/maintenance_tracker.tar.gz.sig"
+ : > "$MOCK_LOG"
+ gh_path_run "$path_case" resume > "$tmp/gh-path-mismatch.out" 2>&1 && exit 1
+ grep -q 'refusing to overwrite' "$tmp/gh-path-mismatch.out"
+ [ "$(posts)" = 0 ]
+done
+
+# Missing artifact directory: clear error before any request, explicit or default.
+gh_reset
+ARTIFACT_DIR="$ws/missing" GH_MODE=new bash "$root/scripts/publish-github-release.sh" > "$tmp/gh-missing-dir.out" 2>&1 && exit 1
+grep -Fq "Artifacts directory not found or not accessible: $ws/missing" "$tmp/gh-missing-dir.out"
+( cd "$tmp" && unset ARTIFACT_DIR && gh_run new ) > "$tmp/gh-missing-default.out" 2>&1 && exit 1
+grep -Fq 'Artifacts directory not found or not accessible: build/artifacts' "$tmp/gh-missing-default.out"
+[ ! -s "$MOCK_LOG" ]
+
 # Workflow wiring: GitHub release after the Forgejo release, App Store after GitHub, GitHub download URL.
 # The PHP release image has no Python, so check with shell tools only.
 wf="$root/.forgejo/workflows/release.yml"

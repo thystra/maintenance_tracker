@@ -39,7 +39,13 @@ wait_seconds="${GITHUB_TAG_WAIT_SECONDS:-900}"
 poll_seconds="${GITHUB_TAG_POLL_SECONDS:-20}"
 [[ "$wait_seconds" =~ ^[0-9]+$ ]] && [[ "$poll_seconds" =~ ^[0-9]+$ ]] && [ "$poll_seconds" -ge 1 ] || { echo 'Wait and poll intervals must be whole seconds.' >&2; exit 2; }
 
-artifacts="${ARTIFACT_DIR:-build/artifacts}"
+# The workflow uses the relative default. Resolve it before any subshell changes
+# directory, because later steps still read files from this path.
+artifact_input="${ARTIFACT_DIR:-build/artifacts}"
+if [ ! -d "$artifact_input" ] || ! artifacts="$(CDPATH='' cd -- "$artifact_input" && pwd)"; then
+	echo "Artifacts directory not found or not accessible: $artifact_input" >&2
+	exit 2
+fi
 archive=maintenance_tracker.tar.gz
 files=("$archive" "$archive.sha256")
 [ ! -f "$artifacts/$archive.sig" ] || files+=("$archive.sig")
