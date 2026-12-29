@@ -21,6 +21,10 @@ section below, so upgrades run new migrations. Versions are not tagged.
 - Fuel ticket station autocomplete with placeholder station creation, browser Geolocation auto-pick (~100 m haversine radius), and best-effort server-side EXIF GPS extraction from receipt photos.
 - Single-station MPG outlier detection in fuel stats: attributes full-to-full stretches only when all fills in the stretch are from the same station, and flags stations with 3+ qualifying fills whose MPG differs by >= 10% from the average of other stations.
 
+### Fixed
+
+- Fixed internal server errors when creating, updating or archiving gas stations, including automatically creating a station while logging fuel.
+
 ## [0.1.31] - 2026-12-28
 
 ### Added

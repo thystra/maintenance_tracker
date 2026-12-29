@@ -22,7 +22,6 @@ final class GasStationService {
 	public function __construct(
 		private GasStationRepository $repository,
 		private UuidGenerator $uuids,
-		private AuditService $audit,
 		private ChangeJournal $journal,
 		private ITimeFactory $timeFactory,
 	) {
@@ -79,7 +78,6 @@ final class GasStationService {
 			'updated_at' => $now,
 		]);
 		$this->journal->record($wsId, 'gas_station', $uuid, 'upsert', 1, $now);
-		$this->audit->record($context, 'gas_station.created', $uuid);
 		return $this->toApi($this->findRow($wsId, $uuid), ['fillCount' => 0, 'lastFilledAt' => null]);
 	}
 
@@ -124,7 +122,6 @@ final class GasStationService {
 			throw new RevisionConflictException('The gas station has changed since it was last read');
 		}
 		$this->journal->record($wsId, 'gas_station', (string)$row['uuid'], 'upsert', $expectedRevision + 1, $now);
-		$this->audit->record($context, 'gas_station.updated', (string)$row['uuid']);
 		return $this->show($context, (string)$row['uuid']);
 	}
 
@@ -147,7 +144,6 @@ final class GasStationService {
 			throw new RevisionConflictException('The gas station has changed since it was last read');
 		}
 		$this->journal->record($wsId, 'gas_station', (string)$row['uuid'], 'delete', $expectedRevision + 1, $now);
-		$this->audit->record($context, 'gas_station.archived', (string)$row['uuid']);
 		return $this->toApi($this->findRow($wsId, (string)$row['uuid'], true), null);
 	}
 
@@ -198,7 +194,6 @@ final class GasStationService {
 			'updated_at' => $now,
 		]);
 		$this->journal->record($wsId, 'gas_station', $uuid, 'upsert', 1, $now);
-		$this->audit->record($context, 'gas_station.created', $uuid);
 		return ['id' => $id, 'uuid' => $uuid, 'name' => $clean];
 	}
 
