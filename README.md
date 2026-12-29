@@ -122,9 +122,9 @@ Not available yet. The App Store release is planned for 1.0.
 
 ### Manual installation
 
-No signed release archive is published yet, so install from the source
-repository. Once releases are published on Forgejo, you can instead extract
-`maintenance_tracker.tar.gz` from a release into your apps directory (see
+You can also download `maintenance_tracker.tar.gz` from a
+[GitHub release](https://github.com/thystra/maintenance_tracker/releases) and
+extract it into your apps directory (see
 [docs/releasing.md](docs/releasing.md#installing-an-archive-by-hand)). The built JavaScript and CSS are committed, so no build step is
 needed to run the app.
 
@@ -133,7 +133,7 @@ needed to run the app.
 
    ```bash
    cd /path/to/nextcloud/custom_apps   # or another configured apps path
-   git clone https://forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud.git maintenance_tracker
+   git clone https://github.com/thystra/maintenance_tracker.git maintenance_tracker
    ```
 
 2. Enable the app as the web server user:
@@ -249,8 +249,9 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and
 
 ## Repositories
 
-- Primary repository, CI, and releases: <https://forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud>
-- Public GitHub mirror (App Store website/repository links, issues, and security reports): <https://github.com/thystra/maintenance_tracker>
+- Primary repository and CI: <https://forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud>
+- Public GitHub mirror (releases, App Store website/repository links and downloads, issues, and security reports): <https://github.com/thystra/maintenance_tracker>
+- Public release downloads: <https://github.com/thystra/maintenance_tracker/releases>
 
 Forgejo does not accept outside account registration, so public metadata and
 bug reports use the GitHub mirror.
