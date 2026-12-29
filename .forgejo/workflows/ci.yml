@@ -77,6 +77,34 @@ jobs:
           composer openapi
           git diff --exit-code -- openapi.json || { echo 'openapi.json is stale; run composer openapi and commit it.' >&2; exit 1; }
 
+  php86-canary:
+    name: PHP 8.6 canary (informational)
+    runs-on: forgejo-workstation
+    timeout-minutes: 20
+    # Nextcloud 35 refuses PHP >= 8.6 (lib/versioncheck.php), so this is not a
+    # Nextcloud matrix entry. It builds the ci/images/php toolchain on PHP 8.6
+    # locally and runs the PHP lint and unit tests. Failures are reported but
+    # do not fail the workflow. See scripts/php86-canary.sh.
+    continue-on-error: true
+    container:
+      image: forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-nextcloud@sha256:3eea2dd55afb6004f7d8721a5c9e497cccc1e53ce476e997706aa9222d885d2c
+
+    steps:
+      - name: Check out repository
+        uses: https://data.forgejo.org/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # checkout v5, Node 24
+        with:
+          persist-credentials: false
+
+      - name: Verify isolated Docker transport
+        run: |
+          set -euo pipefail
+          test -n "${DOCKER_HOST:-}"
+          test ! -S /var/run/docker.sock
+          docker version
+
+      - name: Run PHP checks on PHP 8.6
+        run: bash scripts/php86-canary.sh
+
   frontend:
     name: Frontend and generated assets
     runs-on: forgejo-workstation

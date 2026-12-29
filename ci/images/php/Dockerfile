@@ -24,15 +24,17 @@ ENV COMPOSER_ALLOW_SUPERUSER=1 \
 
 # The pinned official PHP images provide the required core extensions, but
 # ext-zip is intentionally compiled here because the fitment ZIP runtime and
-# its unit tests require ZipArchive. The qualification command below is the
-# contract check for each exact image identity.
+# its unit tests require ZipArchive. ext-mbstring is compiled here too because
+# the official PHP 8.6 images no longer enable it by default.
+# The qualification command below is the contract check for each exact image identity.
 RUN set -eux; \
     apt-get update; \
     apt-get install --yes --no-install-recommends \
         git \
+        libonig-dev \
         libzip-dev \
         unzip; \
-    docker-php-ext-install -j"$(nproc)" zip; \
+    docker-php-ext-install -j"$(nproc)" mbstring zip; \
     rm -rf /var/lib/apt/lists/*
 
 # Forgejo JavaScript actions (including checkout) require a Node runtime in a

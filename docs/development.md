@@ -172,6 +172,22 @@ so, checks that `openapi.json` is current, and builds an explicitly
 **unsigned** install-candidate archive with a checksum. That archive is for
 testing only; App Store releases need a separate signing step.
 
+**PHP 8.6 canary.** The `PHP 8.6 canary (informational)` job runs the PHP lint
+and unit tests (`composer test`) on PHP 8.6 on every CI run. It is
+informational: `continue-on-error` keeps a canary failure from failing the
+workflow. Nextcloud 35 does not support PHP 8.6 (its `lib/versioncheck.php`
+refuses PHP >= 8.6), so the Nextcloud integration and upgrade matrices stay on
+the PHP bundled in the official Nextcloud images, and `appinfo/info.xml` keeps
+`php max-version="8.5"`. No qualified PHP 8.6 CI image is published yet, so
+`scripts/php86-canary.sh` builds `ci/images/php/Dockerfile` on PHP
+8.6.1-nts-bookworm on the runner's isolated Docker daemon and never pushes it.
+The official PHP 8.6 images no longer ship `ext-mbstring`, so that Dockerfile
+now compiles `mbstring` as well as `zip`; the published 8.2 and 8.5 images are
+unchanged. Known PHP 8.6 difference: `trim()` now also strips form feed
+(``), so `WorkDefinitionService::optionalText()` accepts multiline text that
+ends in a form feed instead of rejecting it
+(`WorkDefinitionServiceTest::testMultilineTextStillRejectsOtherControlCharacters`).
+
 Package-registry advisory queries are kept out of normal CI because registry
 availability is an external input. Run the Forgejo **Dependency advisories**
 workflow before a release and investigate real findings.
