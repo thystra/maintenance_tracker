@@ -17,7 +17,7 @@ final class RelationshipInputValidator {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be an RFC 4122 version 4 UUID");
 		}
-		$value = strtolower(trim($value));
+		$value = strtolower(trim($value, " \n\r\t\v\0"));
 		if (!UuidGenerator::isValid($value)) {
 			throw new ValidationException("{$field} must be an RFC 4122 version 4 UUID");
 		}
@@ -90,7 +90,7 @@ final class RelationshipInputValidator {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a string");
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if ($value === '' && !$optional) {
 			throw new ValidationException("{$field} cannot be empty");
 		}

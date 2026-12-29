@@ -24,8 +24,8 @@ final class GasStationRepository {
 			->where($q->expr()->eq('workspace_id', $q->createNamedParameter($workspaceId, IQueryBuilder::PARAM_INT)))
 			->andWhere($q->expr()->isNull('deleted_at'))
 			->orderBy('name', 'ASC');
-		if ($query !== null && trim($query) !== '') {
-			$needle = '%' . mb_strtolower(trim($query)) . '%';
+		if ($query !== null && trim($query, " \n\r\t\v\0") !== '') {
+			$needle = '%' . mb_strtolower(trim($query, " \n\r\t\v\0")) . '%';
 			$q->andWhere($q->expr()->iLike('name', $q->createNamedParameter($needle, IQueryBuilder::PARAM_STR)));
 		}
 		$res = $q->executeQuery();
@@ -61,7 +61,7 @@ final class GasStationRepository {
 
 	/** @return array<string, mixed>|null */
 	public function findByNameIgnoreCase(int $workspaceId, string $name): ?array {
-		$target = mb_strtolower(trim($name));
+		$target = mb_strtolower(trim($name, " \n\r\t\v\0"));
 		foreach ($this->listActive($workspaceId) as $row) {
 			if (mb_strtolower((string)$row['name']) === $target) {
 				return $row;

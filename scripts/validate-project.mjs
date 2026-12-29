@@ -176,7 +176,7 @@ expect(forgejoCi.includes('runs-on: forgejo-workstation'), 'Authoritative CI mus
 expect(!forgejoCi.includes('runs-on: ubuntu-latest'), 'Authoritative Forgejo CI must not target GitHub-hosted ubuntu-latest runners.')
 expect(forgejoCi.includes('https://data.forgejo.org/actions/checkout@'), 'Authoritative CI checkout must use an explicitly Forgejo-hosted action URL.')
 expect(qualifiedImages.schemaVersion === 2, 'Qualified CI image metadata must use the supported schema version.')
-for (const key of ['php82', 'php85', 'nextcloud']) {
+for (const key of ['php85', 'nextcloud']) {
 	expect(qualifiedImages.images?.[key] !== undefined, `Qualified CI image metadata must define ${key}.`)
 }
 for (const [key, image] of Object.entries(qualifiedImages.images ?? {})) {
@@ -428,6 +428,10 @@ expect(fitmentCsvBundleService.includes("'equipment_identifiers.csv'") && fitmen
 expect(fitmentCsvBundleService.includes("SPREADSHEET_ESCAPE = 'leading-apostrophe-v1'") && fitmentCsvBundleService.includes('spreadsheetEscape(') && fitmentCsvBundleService.includes('spreadsheetUnescape(') && fitmentCsvBundleService.includes('SPREADSHEET_DANGEROUS_PREFIXES') && fitmentCsvBundleService.includes('"\\t"') && fitmentCsvBundleService.includes('＝') && fitmentCsvBundleService.includes('＠'), 'Fitment CSV projection must retain the versioned reversible spreadsheet formula-escape scheme and reviewed trigger set.')
 expect(fitmentZipBundleService.includes('MAX_COMPRESSED_BYTES = 8 * 1024 * 1024') && fitmentZipBundleService.includes('FitmentCsvBundleService::MAX_EXPANDED_BYTES') && fitmentZipBundleService.includes('safeRootName(') && fitmentZipBundleService.includes("!str_contains($name, '/')") && fitmentZipBundleService.includes("!str_contains($name, '\\\\')") && fitmentZipBundleService.includes('rejectSymlink('), 'Fitment ZIP projection must retain compressed/expanded bounds and archive path/symlink defenses.')
 expect(fitmentZipBundleService.includes('ZipArchive::EM_NONE') && fitmentZipBundleService.includes('ZipArchive::CM_STORE') && fitmentZipBundleService.includes('ZipArchive::CM_DEFLATE') && fitmentZipBundleService.includes('archive comments are not allowed'), 'Fitment ZIP projection must reject encryption/comments and unsupported compression methods.')
+expect(
+	info.includes('<php min-version="8.4" max-version="8.5"') && composer.require?.php === '>=8.4 <8.6' && composer.config?.platform?.php === '8.4.0',
+	'Metadata and Composer must require PHP 8.4 through 8.5 until Nextcloud 33 support is dropped.',
+)
 expect(info.includes('<lib>zip</lib>'), 'Nextcloud app metadata must declare the PHP zip extension required by fitment bundle interchange.')
 expect(fitmentPackValidator.includes('partIdentityHash(') && fitmentPackValidator.includes('normalizeIdentity($manufacturer)') && fitmentPackValidator.includes('normalizeIdentity($partNumber)'), 'Canonical part identity must conservatively retain part-number punctuation.')
 expect(fitmentPackValidator.includes("$verification === 'verified' && $evidence === []") && fitmentPackValidator.includes('requires evidence'), 'Verified fitment assertions must require evidence.')

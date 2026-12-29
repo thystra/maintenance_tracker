@@ -64,12 +64,12 @@ class ProfileSnapshotBuilder {
 		$partsBySubject = [];
 		foreach ($this->parts->compatibilityForAsset($context, $asset->getUuid()) as $fit) {
 			$part = $fit['part'];
-			if ($part['archived'] || trim($part['manufacturer']) === '' || trim($part['partNumber']) === '') {
+			if ($part['archived'] || trim($part['manufacturer'], " \n\r\t\v\0") === '' || trim($part['partNumber'], " \n\r\t\v\0") === '') {
 				continue;
 			}
 			if (!isset($partKeys[$part['uuid']])) {
 				$partKeys[$part['uuid']] = self::uniqueKey($part['partNumber'], $used['part']);
-				$parts[] = ['key' => $partKeys[$part['uuid']], 'manufacturer' => $part['manufacturer'], 'partNumber' => $part['partNumber'], 'description' => trim($part['description']) !== '' ? $part['description'] : $part['partNumber'], 'offers' => []];
+				$parts[] = ['key' => $partKeys[$part['uuid']], 'manufacturer' => $part['manufacturer'], 'partNumber' => $part['partNumber'], 'description' => trim($part['description'], " \n\r\t\v\0") !== '' ? $part['description'] : $part['partNumber'], 'offers' => []];
 			}
 			$partsBySubject[$fit['subjectType'] . ':' . $fit['subjectUuid']][] = $partKeys[$part['uuid']];
 		}
@@ -86,7 +86,7 @@ class ProfileSnapshotBuilder {
 			if (($c['parentUuid'] ?? null) !== null && isset($componentKeys[(string)$c['parentUuid']])) {
 				$item['parentKey'] = $componentKeys[(string)$c['parentUuid']];
 			}
-			if (($c['notes'] ?? null) !== null && trim((string)$c['notes']) !== '') {
+			if (($c['notes'] ?? null) !== null && trim((string)$c['notes'], " \n\r\t\v\0") !== '') {
 				$item['notes'] = (string)$c['notes'];
 			}
 			$components[] = $item;
@@ -118,7 +118,7 @@ class ProfileSnapshotBuilder {
 		foreach ($this->groups->list($context, $asset->getUuid()) as $g) {
 			$groupKeys[(string)$g['uuid']] = self::uniqueKey((string)$g['key'], $used['group']);
 			$group = ['key' => $groupKeys[(string)$g['uuid']], 'name' => (string)$g['name'], 'sortOrder' => (int)$g['sortOrder']];
-			if (($g['description'] ?? null) !== null && trim((string)$g['description']) !== '') $group['description'] = (string)$g['description'];
+			if (($g['description'] ?? null) !== null && trim((string)$g['description'], " \n\r\t\v\0") !== '') $group['description'] = (string)$g['description'];
 			$groups[] = $group;
 		}
 
@@ -138,7 +138,7 @@ class ProfileSnapshotBuilder {
 			if ($d['groupUuid'] !== null && isset($groupKeys[$d['groupUuid']])) $item['groupKey'] = $groupKeys[$d['groupUuid']];
 			if ($d['componentUuid'] !== null && isset($componentKeys[$d['componentUuid']])) $item['componentKey'] = $componentKeys[$d['componentUuid']];
 			foreach (['instructions', 'notes'] as $field) {
-				if (($d[$field] ?? null) !== null && trim((string)$d[$field]) !== '') $item[$field] = (string)$d[$field];
+				if (($d[$field] ?? null) !== null && trim((string)$d[$field], " \n\r\t\v\0") !== '') $item[$field] = (string)$d[$field];
 			}
 			$definitions[] = $item;
 		}
@@ -223,7 +223,7 @@ class ProfileSnapshotBuilder {
 
 	/** A lowercase profile key from any text: "Oil filter #2" becomes "oil_filter_2". */
 	public static function slug(string $value): string {
-		$value = strtolower(trim($value));
+		$value = strtolower(trim($value, " \n\r\t\v\0"));
 		$value = (string)preg_replace('/[^a-z0-9_-]+/', '_', $value);
 		$value = trim($value, '_-');
 		$value = substr($value, 0, 56);

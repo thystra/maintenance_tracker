@@ -7,7 +7,7 @@ must keep are in [AGENTS.md](../AGENTS.md) and
 
 ## Tooling
 
-- PHP 8.2–8.5 with Composer
+- PHP 8.4–8.5 with Composer (minimum 8.4; raising to 8.5 when Nextcloud 33 support is dropped after February 17, 2027)
 - Node.js 24 with npm
 - Docker, for the integration tests (optional)
 
@@ -171,6 +171,31 @@ upgrade test on the same matrix when the [upgrade policy](#upgrade-policy) says
 so, checks that `openapi.json` is current, and builds an explicitly
 **unsigned** install-candidate archive with a checksum. That archive is for
 testing only; App Store releases need a separate signing step.
+
+**PHP 8.6 canary.** The `PHP 8.6 canary (informational)` job runs the PHP lint
+and unit tests (`composer test`) on PHP 8.6 on every CI run. It is
+informational: `continue-on-error` keeps a canary failure from failing the
+workflow. Nextcloud 35 does not support PHP 8.6 (its `lib/versioncheck.php`
+refuses PHP >= 8.6), so the Nextcloud integration and upgrade matrices stay on
+the PHP bundled in the official Nextcloud images, and `appinfo/info.xml` keeps
+`php max-version="8.5"`. No qualified PHP 8.6 CI image is published yet, so
+`scripts/php86-canary.sh` builds `ci/images/php/Dockerfile` on PHP
+8.6.1-nts-bookworm on the runner's isolated Docker daemon and never pushes it.
+The official PHP 8.6 images no longer ship `ext-mbstring`, so that Dockerfile
+now compiles `mbstring` as well as `zip`; the published 8.5 image is
+unchanged.
+
+PHP 8.6 changed the default of `trim()` so that it also strips form feed
+(byte 0x0C). Application code therefore passes an explicit character list to
+`trim()`, `ltrim()` and `rtrim()`. To preserve the trimming used on PHP 8.4 and 8.5,
+use the same default characters as those versions:
+
+```php
+trim($value, " \n\r\t\v\0")
+```
+
+This leaves form feeds in place so that validation rejects them on every PHP
+version. `ConsistentTrimmingTest` enforces explicit character lists.
 
 Package-registry advisory queries are kept out of normal CI because registry
 availability is an external input. Run the Forgejo **Dependency advisories**

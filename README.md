@@ -107,9 +107,11 @@ raw GitHub image URLs on this mirror.
 | Component | Supported |
 |-----------|-----------|
 | Nextcloud | 33, 34, 35 |
-| PHP | 8.2 – 8.5, 64-bit, with the `zip` extension (Nextcloud 35 itself needs PHP 8.3 or newer) |
+| PHP | 8.4 – 8.5, 64-bit, with the `zip` extension |
 | Database | SQLite, PostgreSQL, MariaDB/MySQL |
 | Background jobs | System cron is strongly recommended (reminders, Activity, and calendar entries run as background jobs) |
+
+The minimum PHP version is 8.4 and will be raised to 8.5 when Nextcloud 33 support is dropped after its end of life on February 17, 2027.
 
 Each supported Nextcloud version is tested with SQLite, PostgreSQL, and MariaDB,
 including upgrades from version 0.1.10.

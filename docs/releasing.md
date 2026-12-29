@@ -310,9 +310,11 @@ sudo -u www-data php occ app:enable maintenance_tracker   # or occ upgrade for a
 
 The workflow deliberately separates the existing digest-pinned, qualified Node
 image (Node 24, npm and Python for frontend/validator checks) from the qualified
-PHP 8.2 image (Composer, OpenAPI, packaging and signing). The PHP image includes
+PHP 8.5 image (Composer, OpenAPI, packaging and signing). The PHP image includes
 only the Node executable for Actions: it does not include npm or Python. No
-mutable image tags or package-manager bootstrap are used. Both jobs fail early
+mutable image tags or package-manager bootstrap are used. The released app
+supports PHP 8.4 through 8.5; the minimum is PHP 8.4. The minimum will be raised to PHP 8.5
+when Nextcloud 33 support is dropped after February 17, 2027. Both jobs fail early
 with explicit command checks; PHP extensions and GNU tar are checked too.
 
 `tests/release-workflow-selftest.sh` tests tag/ref safety in the Node job;

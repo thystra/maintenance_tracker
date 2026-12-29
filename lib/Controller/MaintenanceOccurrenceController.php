@@ -90,7 +90,7 @@ final class MaintenanceOccurrenceController extends OCSController {
 		if ($value === null || $value === '') {
 			return false;
 		}
-		return match (strtolower(trim($value))) {
+		return match (strtolower(trim($value, " \n\r\t\v\0"))) {
 			'true', '1' => true,
 			'false', '0' => false,
 			default => throw new ValidationException('includeClosed must be true or false'),

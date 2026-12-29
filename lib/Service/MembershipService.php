@@ -167,7 +167,7 @@ final class MembershipService {
 		if (!is_string($value)) {
 			throw new ValidationException('userUid must be a string');
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if ($value === '' || strlen($value) > 64 || preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
 			throw new ValidationException('userUid is invalid');
 		}

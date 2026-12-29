@@ -63,7 +63,7 @@ final class MeterValueConverter {
 		if (!is_string($unit)) {
 			throw new ValidationException('displayUnit must be a string');
 		}
-		$unit = strtolower(trim($unit));
+		$unit = strtolower(trim($unit, " \n\r\t\v\0"));
 		if (!in_array($unit, $this->displayUnits($dimension), true)) {
 			throw new ValidationException('displayUnit is not supported for this meter dimension');
 		}
@@ -79,7 +79,7 @@ final class MeterValueConverter {
 		if (!is_string($unit)) {
 			throw new ValidationException('unit must be a string');
 		}
-		$unit = strtolower(trim($unit));
+		$unit = strtolower(trim($unit, " \n\r\t\v\0"));
 		$factor = $definition['factors'][$unit] ?? null;
 		if ($factor === null) {
 			throw new ValidationException('unit is not supported for this meter dimension');
@@ -124,7 +124,7 @@ final class MeterValueConverter {
 		if (!is_string($value)) {
 			throw new ValidationException('value must be a decimal number or decimal string');
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if (preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,9})?$/D', $value) !== 1) {
 			throw new ValidationException('value must be a non-negative decimal with at most 9 fractional digits');
 		}

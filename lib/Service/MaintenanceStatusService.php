@@ -416,10 +416,10 @@ final class MaintenanceStatusService {
 	}
 
 	private function asOf(?string $value): int {
-		if ($value === null || trim($value) === '') {
+		if ($value === null || trim($value, " \n\r\t\v\0") === '') {
 			return $this->timeFactory->getTime();
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/D', $value) !== 1) {
 			throw new ValidationException('asOf must include seconds and a timezone');
 		}

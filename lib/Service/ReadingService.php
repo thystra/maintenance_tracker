@@ -70,7 +70,7 @@ final class ReadingService {
 			$requestedUuid = $input['uuid'] ?? null;
 			if (is_string($requestedUuid)) {
 				try {
-					$existing = $this->mapper->findByUuid($context->workspace()->getId(), strtolower(trim($requestedUuid)));
+					$existing = $this->mapper->findByUuid($context->workspace()->getId(), strtolower(trim($requestedUuid, " \n\r\t\v\0")));
 					if ($existing->getSupersedesId() === $original->getId()) {
 						return $this->toApiResolved($context->workspace()->getId(), $existing);
 					}
@@ -289,7 +289,7 @@ final class ReadingService {
 		if (!is_string($type)) {
 			throw new ValidationException('source.type must be a string');
 		}
-		$type = strtolower(trim($type));
+		$type = strtolower(trim($type, " \n\r\t\v\0"));
 		if (preg_match('/^[a-z0-9][a-z0-9_-]*$/D', $type) !== 1 || strlen($type) > 32) {
 			throw new ValidationException('source.type must be a lowercase key up to 32 characters');
 		}
@@ -303,7 +303,7 @@ final class ReadingService {
 		if (!is_string($value)) {
 			throw new ValidationException('observedAt must be an ISO-8601 timestamp string');
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/D', $value) !== 1) {
 			throw new ValidationException('observedAt must include seconds and a timezone');
 		}
@@ -323,7 +323,7 @@ final class ReadingService {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a UUID string");
 		}
-		$value = strtolower(trim($value));
+		$value = strtolower(trim($value, " \n\r\t\v\0"));
 		if (!UuidGenerator::isValid($value)) {
 			throw new ValidationException("{$field} must be an RFC 4122 version 4 UUID");
 		}
@@ -337,7 +337,7 @@ final class ReadingService {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a string");
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if (mb_strlen($value) > $max || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', $value) === 1) {
 			throw new ValidationException("{$field} contains unsupported content");
 		}

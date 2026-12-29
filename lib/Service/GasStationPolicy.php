@@ -222,7 +222,7 @@ final class GasStationPolicy {
 			return null;
 		}
 		$decimal = $deg + ($min / 60.0) + ($sec / 3600.0);
-		$refUpper = strtoupper(trim($ref));
+		$refUpper = strtoupper(trim($ref, " \n\r\t\v\0"));
 		if ($refUpper === 'S' || $refUpper === 'W') {
 			$decimal = -$decimal;
 		}
@@ -236,7 +236,7 @@ final class GasStationPolicy {
 		if (!is_string($value)) {
 			return null;
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		if (str_contains($value, '/')) {
 			$parts = explode('/', $value, 2);
 			if (!is_numeric($parts[0]) || !is_numeric($parts[1]) || (float)$parts[1] == 0.0) {

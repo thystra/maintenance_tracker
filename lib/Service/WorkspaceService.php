@@ -132,7 +132,7 @@ final class WorkspaceService {
 		if (!is_string($name)) {
 			throw new ValidationException('name must be a string');
 		}
-		$name = trim($name);
+		$name = trim($name, " \n\r\t\v\0");
 		if ($name === '' || mb_strlen($name) > 120 || preg_match('/[\x00-\x1F\x7F]/u', $name) === 1) {
 			throw new ValidationException('name must be 1 to 120 printable characters');
 		}
@@ -276,7 +276,7 @@ final class WorkspaceService {
 			$workspace = $this->getOrCreatePersonalUnlocked($userUid);
 			$role = 'owner';
 		} else {
-			$workspaceUuid = strtolower(trim($workspaceUuid));
+			$workspaceUuid = strtolower(trim($workspaceUuid, " \n\r\t\v\0"));
 			if (!UuidGenerator::isValid($workspaceUuid)) {
 				throw new AccessDeniedException('The workspace is unavailable');
 			}

@@ -89,22 +89,26 @@ import json, sys
 from pathlib import Path
 workflow_path, images_path = map(Path, sys.argv[1:])
 images = json.loads(images_path.read_text())
-php82 = images['images']['php82']
+php85 = images['images']['php85']
 text = workflow_path.read_text()
-if text.count(php82['reference']) != 1: raise SystemExit('Expected exactly one PHP 8.2 digest reference.')
-workflow_path.write_text(text.replace(php82['reference'], php82['tag'], 1))
+if text.count(php85['reference']) != 1: raise SystemExit('Expected exactly one PHP 8.5 digest reference.')
+workflow_path.write_text(text.replace(php85['reference'], php85['tag'], 1))
 PY
-expect_rejected 'a mutable CI image tag' 'Routine CI must pin the qualified PHP 8.2 image digest.' "$tmp/image-digest.out"
+expect_rejected 'a mutable CI image tag' 'Routine CI must pin the qualified PHP 8.5 image digest.' "$tmp/image-digest.out"
+
+copy_fixture
+sed -i 's/<php min-version="8.4"/<php min-version="8.5"/' "$tmp/fixture/appinfo/info.xml"
+expect_rejected 'a mismatched minimum PHP version' 'Metadata and Composer must require PHP 8.4 through 8.5' "$tmp/php-minimum.out"
 
 copy_fixture
 python3 - "$tmp/fixture/ci/images/qualified-images.json" <<'PY'
 import json, sys
 from pathlib import Path
 p=Path(sys.argv[1]); data=json.loads(p.read_text())
-data['images']['php82']['sourceRevision']='not-a-git-revision'
+data['images']['php85']['sourceRevision']='not-a-git-revision'
 p.write_text(json.dumps(data))
 PY
-expect_rejected 'invalid per-image CI source provenance' 'Qualified PHP 8.2 CI image must record the exact 40-character source revision used to build that image.' "$tmp/image-source-revision.out"
+expect_rejected 'invalid per-image CI source provenance' 'Qualified PHP 8.5 CI image must record the exact 40-character source revision used to build that image.' "$tmp/image-source-revision.out"
 
 copy_fixture
 python3 - "$tmp/fixture/.forgejo/workflows/ci.yml" <<'PY'

@@ -9,7 +9,6 @@ PHP_ONLY=0
 
 # Reviewed upstream multi-platform identities. Rebuild/review this script when
 # advancing any base/toolchain version.
-PHP82_BASE='php:8.2.33-cli-bookworm@sha256:6ca4b01d84082465358c5d541a2bef0edd9d0be494802aeb40f2d7c7a8d73adb'
 PHP85_BASE='php:8.5.5-cli-bookworm@sha256:36664e49e4bdc669d9e2cba2e708c288b7fafade442dd1cd3c30d6cb97370b82'
 NODE_BASE='node:24.20.0-bookworm@sha256:be23f54a88d34e8824c741b19b91064094f92c1c97b194144bfc8b50d67258e2'
 COMPOSER_BASE='composer:2.10.3@sha256:4d045ea9f71d5d111a95e608400da61d187e487adf9eaf2dfe068998a8d4f584'
@@ -19,7 +18,7 @@ usage() {
 Usage: scripts/build-ci-images.sh [--php-only] [--push]
 
 Builds and qualifies the Maintenance Tracker CI images. With --php-only, builds
-only the PHP 8.2/8.5 toolchains. With --push, publishes each image built by the
+only the PHP 8.5 toolchain. With --push, publishes each image built by the
 selected mode to the configured Forgejo registry and prints its RepoDigest.
 After publication, record those exact identities in
 ci/images/qualified-images.json before making routine CI consume them.
@@ -65,7 +64,6 @@ command -v docker >/dev/null 2>&1 || {
 }
 
 revision="$(git -C "$ROOT" rev-parse HEAD)"
-php82_image="${REGISTRY}/${OWNER_PATH}/ci-php:8.2-v2"
 php85_image="${REGISTRY}/${OWNER_PATH}/ci-php:8.5-v2"
 nextcloud_image="${REGISTRY}/${OWNER_PATH}/ci-nextcloud:v1"
 
@@ -95,10 +93,9 @@ build_php() {
     ' -- "$series"
 }
 
-build_php '8.2' "$PHP82_BASE" "$php82_image"
 build_php '8.5' "$PHP85_BASE" "$php85_image"
 
-built_images=("$php82_image" "$php85_image")
+built_images=("$php85_image")
 
 if [[ "$PHP_ONLY" -eq 0 ]]; then
     docker build \

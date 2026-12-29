@@ -236,7 +236,7 @@ final class AuthorizationCatalog {
 	];
 
 	public function normalizeRole(string $role): string {
-		$role = strtolower(trim($role));
+		$role = strtolower(trim($role, " \n\r\t\v\0"));
 		if ($role === 'editor') {
 			return 'manager';
 		}

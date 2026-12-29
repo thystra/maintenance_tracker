@@ -168,11 +168,11 @@ final class GasStationService {
 	 */
 	public function resolveForFuel(WorkspaceContext $context, ?string $stationUuid, ?string $stationName, ?float $latitude = null, ?float $longitude = null): ?array {
 		$wsId = $context->workspace()->getId();
-		if ($stationUuid !== null && trim($stationUuid) !== '') {
+		if ($stationUuid !== null && trim($stationUuid, " \n\r\t\v\0") !== '') {
 			$row = $this->findRow($wsId, $stationUuid);
 			return ['id' => (int)$row['id'], 'uuid' => (string)$row['uuid'], 'name' => (string)$row['name']];
 		}
-		if ($stationName === null || trim($stationName) === '') {
+		if ($stationName === null || trim($stationName, " \n\r\t\v\0") === '') {
 			return null;
 		}
 		$clean = CatalogInput::text($stationName, 'station', 255);

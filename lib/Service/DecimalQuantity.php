@@ -31,7 +31,7 @@ final class DecimalQuantity {
 		if (!is_string($value)) {
 			throw new ValidationException("{$field} must be a decimal string");
 		}
-		$value = trim($value);
+		$value = trim($value, " \n\r\t\v\0");
 		$pattern = $scale > 0 ? '/^(-?)(\d{1,15})(?:\.(\d{1,' . $scale . '}))?$/D' : '/^(-?)(\d{1,15})$/D';
 		if (preg_match($pattern, $value, $m) !== 1) {
 			throw new ValidationException($scale > 0

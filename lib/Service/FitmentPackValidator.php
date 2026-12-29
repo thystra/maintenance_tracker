@@ -164,7 +164,7 @@ final class FitmentPackValidator {
 			}
 			$value = $normalized;
 		}
-		$value = preg_replace('/\s+/u', ' ', trim($value)) ?? $value;
+		$value = preg_replace('/\s+/u', ' ', trim($value, " \n\r\t\v\0")) ?? $value;
 		if (preg_match('/[^\x00-\x7F]/', $value) === 1) {
 			if (!function_exists('mb_strtolower')) {
 				throw new ValidationException('Unicode fitment identity matching requires the PHP mbstring extension');

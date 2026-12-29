@@ -164,7 +164,7 @@ final class WorkDefinitionController extends OCSController {
 		if ($scheduled === null || $scheduled === '') {
 			return null;
 		}
-		return match (strtolower(trim($scheduled))) {
+		return match (strtolower(trim($scheduled, " \n\r\t\v\0"))) {
 			'true', '1' => true,
 			'false', '0' => false,
 			default => throw new ValidationException('scheduled must be true or false'),

@@ -12,6 +12,17 @@ Every change set now bumps the app version by one patch level (in
 `package-lock.json`, checked by `npm run validate:project`) and gets its own
 section below, so upgrades run new migrations. Versions are not tagged.
 
+## [0.1.33] - 2026-12-29
+
+### Changed
+
+- Raised the minimum PHP version from 8.2 to 8.4. PHP 8.2 and 8.3 are no longer supported; `appinfo/info.xml` and `composer.json` now require PHP 8.4 or 8.5. The minimum PHP version will be raised to 8.5 when Nextcloud 33 support is dropped after its end of life on February 17, 2027. CI drops the PHP 8.2 lane, tests PHP 8.4 through the official Nextcloud 33 images, and the release workflow uses the qualified PHP 8.5 image.
+- Added an informational PHP 8.6 canary to CI. It runs the PHP lint and unit tests on PHP 8.6 and does not block pull requests. Nextcloud 35 does not support PHP 8.6, so the maximum stays PHP 8.5.
+
+### Fixed
+
+- Made application trimming use an explicit character list, so form feeds are handled the same way on PHP 8.4, 8.5 and 8.6. Text validation rejects leading and trailing form feeds on all three versions.
+
 ## [0.1.32] - 2026-12-28
 
 ### Changed

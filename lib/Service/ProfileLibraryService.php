@@ -137,7 +137,7 @@ class ProfileLibraryService {
 			'id' => $id,
 			'version' => isset($input['version']) && $input['version'] !== '' ? (string)$input['version'] : '1.0.0',
 			'name' => $name,
-			'description' => isset($input['description']) && trim((string)$input['description']) !== '' ? (string)$input['description'] : 'Saved from an item in ' . $workspace->getName() . '.',
+			'description' => isset($input['description']) && trim((string)$input['description'], " \n\r\t\v\0") !== '' ? (string)$input['description'] : 'Saved from an item in ' . $workspace->getName() . '.',
 			'author' => $workspace->getName(),
 		]);
 		return $this->create($context, $document, isset($input['uuid']) ? (string)$input['uuid'] : null);
