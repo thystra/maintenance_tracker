@@ -220,6 +220,8 @@ export interface CreateWorkDefinition {
 	notes?: string | null
 	status?: AssetStatus
 	schedule: WorkSchedule
+	/** UUID of an ad-hoc activity item that becomes this new task's first completion. */
+	linkActivityItemUuid?: string | null
 }
 
 export interface ActivityItem {

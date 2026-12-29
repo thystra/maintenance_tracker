@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace OCA\MaintenanceTracker\Service;
 
+use OCA\MaintenanceTracker\Db\ActivityItem;
+use OCA\MaintenanceTracker\Db\ActivityItemLinkRepository;
+use OCA\MaintenanceTracker\Db\ActivityItemMapper;
+use OCA\MaintenanceTracker\Db\ActivityMapper;
 use OCA\MaintenanceTracker\Db\Component;
 use OCA\MaintenanceTracker\Db\Meter;
 use OCA\MaintenanceTracker\Db\WorkDefinition;
@@ -37,6 +41,9 @@ final class WorkDefinitionService {
 		private UuidGenerator $uuidGenerator,
 		private ChangeJournal $journal,
 		private ITimeFactory $timeFactory,
+		private ActivityMapper $activities,
+		private ActivityItemMapper $activityItems,
+		private ActivityItemLinkRepository $activityItemLinks,
 	) {
 	}
 
@@ -67,7 +74,7 @@ final class WorkDefinitionService {
 	public function create(WorkspaceContext $context, string $assetUuid, array $input): array {
 		$this->assertKnownFields($input, [
 			'uuid', 'componentUuid', 'groupUuid', 'key', 'title', 'kind',
-			'instructions', 'notes', 'status', 'schedule',
+			'instructions', 'notes', 'status', 'schedule', 'linkActivityItemUuid',
 		], 'work definition');
 		foreach (['key', 'title', 'kind', 'schedule'] as $required) {
 			if (!array_key_exists($required, $input)) {
@@ -88,6 +95,11 @@ final class WorkDefinitionService {
 		$uuid = array_key_exists('uuid', $input)
 			? $this->uuid($input['uuid'], 'uuid')
 			: $this->uuidGenerator->generate();
+		$linkItemUuid = ($input['linkActivityItemUuid'] ?? null) === null || ($input['linkActivityItemUuid'] ?? null) === ''
+			? null
+			: $this->uuid($input['linkActivityItemUuid'], 'linkActivityItemUuid');
+		// Validate the ad-hoc entry before anything is written, so a bad link does not leave a stray task.
+		$linkItem = $linkItemUuid === null ? null : $this->linkableItem($context, $asset->getId(), $linkItemUuid, $uuid, $component);
 
 		try {
 			$existing = $this->mapper->findByUuid($context->workspace()->getId(), $uuid, true);
@@ -104,6 +116,9 @@ final class WorkDefinitionService {
 				&& $existing->getStatus() === $status
 				&& $this->scheduleMatches($existing, $schedule)
 			) {
+				if ($linkItem !== null) {
+					$this->linkItem($context, $existing, $linkItem);
+				}
 				return $this->toApi($context, $existing);
 			}
 			throw new RevisionConflictException('The supplied work-definition UUID already exists with different data');
@@ -137,6 +152,9 @@ final class WorkDefinitionService {
 			$inserted = $this->mapper->insert($definition);
 			$this->replaceRules($inserted, $schedule['rules']);
 			$this->journal->record($inserted->getWorkspaceId(), 'work_definition', $uuid, 'upsert', 1, $now);
+			if ($linkItem !== null) {
+				$this->linkItem($context, $inserted, $linkItem);
+			}
 			return $this->toApi($context, $inserted);
 		} catch (DatabaseException $exception) {
 			if ($exception->getReason() === DatabaseException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
@@ -241,6 +259,81 @@ final class WorkDefinitionService {
 		return $this->toApi($context, $definition);
 	}
 
+
+	/**
+	 * Loads the ad-hoc activity item named by linkActivityItemUuid and checks it may
+	 * become a completion of the definition identified by $definitionUuid.
+	 *
+	 * @return array{item: ActivityItem, alreadyLinked: bool}
+	 */
+	private function linkableItem(WorkspaceContext $context, int $assetId, string $itemUuid, string $definitionUuid, ?Component $component): array {
+		$workspaceId = $context->workspace()->getId();
+		try {
+			$item = $this->activityItems->findByUuid($workspaceId, $itemUuid);
+			$activity = $this->activities->findById($workspaceId, $item->getActivityId(), true);
+		} catch (DoesNotExistException) {
+			throw new NotFoundException('Activity item not found');
+		}
+		$decision = ActivityItemLinkPolicy::decide(
+			$item->getDefinitionUuid(),
+			$item->getComponentUuid(),
+			$definitionUuid,
+			$component?->getUuid(),
+			$activity->getAssetId() === $assetId,
+			$activity->getDeletedAt() !== null,
+		);
+		return ['item' => $item, 'alreadyLinked' => $decision === ActivityItemLinkPolicy::ALREADY_LINKED];
+	}
+
+	/**
+	 * Links the ad-hoc item to the definition, snapshots the definition's component
+	 * the same way a completion logged for the task would, bumps the activity
+	 * revision so sync clients see the change, and clears next-due overrides.
+	 *
+	 * @param array{item: ActivityItem, alreadyLinked: bool} $link
+	 */
+	private function linkItem(WorkspaceContext $context, WorkDefinition $definition, array $link): void {
+		if ($link['alreadyLinked']) {
+			return;
+		}
+		$item = $link['item'];
+		$workspaceId = $context->workspace()->getId();
+		$componentId = $item->getComponentId();
+		$componentUuid = $item->getComponentUuid();
+		$componentName = $item->getComponentName();
+		if ($definition->getComponentId() !== null) {
+			$component = $this->components->findById($context, $definition->getComponentId(), true);
+			$componentId = $component->getId();
+			$componentUuid = $component->getUuid();
+			$componentName = $component->getName();
+		}
+		$linked = $this->activityItemLinks->linkAdHocToDefinition(
+			$workspaceId,
+			$item->getId(),
+			$definition->getId(),
+			$definition->getUuid(),
+			$componentId,
+			$componentUuid,
+			$componentName,
+			$definition->getTitle(),
+			$definition->getKind(),
+		);
+		if (!$linked) {
+			throw new RevisionConflictException('The activity item was linked to a task by another request');
+		}
+		try {
+			$activity = $this->activities->findById($workspaceId, $item->getActivityId());
+			$expected = $activity->getRevision();
+			$activity->setRevision($expected + 1);
+			$activity->setUpdatedAt($this->timeFactory->getTime());
+			if ($this->activities->updateWithExpectedRevision($activity, $expected)) {
+				$this->journal->record($workspaceId, 'activity', $activity->getUuid(), 'upsert', $activity->getRevision(), $activity->getUpdatedAt());
+			}
+		} catch (DoesNotExistException) {
+			// The activity was deleted concurrently; the link itself is harmless.
+		}
+		$this->clearNextDueOverrides($context, $definition->getUuid());
+	}
 
 	/** Clear stored next-due overrides after the first completion is logged. */
 	public function clearNextDueOverrides(WorkspaceContext $context, string $uuid): void {

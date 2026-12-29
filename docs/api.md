@@ -617,6 +617,8 @@ Scheduled example uses OR / earliest-reached semantics (`combination: "any"`; up
 }
 ```
 
+`linkActivityItemUuid` (optional) names an ad-hoc activity item, one logged without a task, on the same asset. When the definition is created, that item is linked to the new definition and becomes its first completion: its `definitionUuid` is set, it takes the definition's title and kind, and it takes the definition's component when the definition has one. The activity's revision is bumped and any next-due override on the new definition is cleared. The item must not already be linked to another task, and if it records a component, that component must match the definition's. Retrying the same create UUID after the link succeeded is idempotent. This is the only case in which an activity work item changes after it was created. Requires `maintenance_definition.manage`.
+
 Business-day rules use `type: business_days`, interval unit `business_day`, and an explicit unique weekday list such as `["mon","tue","wed","thu","fri"]`. Meter rules must reference a meter on the same asset and use a compatible unit.
 
 ### `GET /work-definitions/{uuid}` / `PATCH /work-definitions/{uuid}` / `DELETE /work-definitions/{uuid}`
