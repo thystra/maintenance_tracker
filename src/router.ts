@@ -5,6 +5,7 @@
 
 import { createRouter, createWebHashHistory } from 'vue-router'
 import DashboardView from './views/DashboardView.vue'
+import GasStationsView from './views/GasStationsView.vue'
 import ItemDetailView from './views/ItemDetailView.vue'
 import ItemsView from './views/ItemsView.vue'
 import LogDetailView from './views/LogDetailView.vue'
@@ -28,6 +29,7 @@ export const router = createRouter({
 		{ path: '/items/:uuid/:tab?', name: 'item', component: ItemDetailView, props: true, meta: { title: () => t('maintenance_tracker', 'Item') } },
 		{ path: '/parts', name: 'parts', component: PartsView, meta: { title: () => t('maintenance_tracker', 'Parts') } },
 		{ path: '/vendors', name: 'vendors', component: VendorsView, meta: { title: () => t('maintenance_tracker', 'Vendors') } },
+		{ path: '/gas-stations', name: 'gas-stations', component: GasStationsView, meta: { title: () => t('maintenance_tracker', 'Gas stations') } },
 		{ path: '/profiles', name: 'profiles', component: ProfilesView, meta: { title: () => t('maintenance_tracker', 'Profiles') } },
 		{ path: '/profiles/:uuid', name: 'profile', component: ProfileEditorView, props: true, meta: { title: () => t('maintenance_tracker', 'Profile') } },
 		{ path: '/settings/:section?', name: 'settings', component: SettingsView, props: true, meta: { title: () => t('maintenance_tracker', 'Settings') } },

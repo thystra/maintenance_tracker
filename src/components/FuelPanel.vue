@@ -292,6 +292,17 @@ onMounted(async () => {
 		</NcEmptyContent>
 
 		<template v-else-if="list && stats">
+			<NcNoteCard
+				v-for="outlier in stats.stationOutliers ?? []"
+				:key="outlier.stationUuid"
+				type="info"
+				class="station-outlier">
+				<p>
+					{{ outlier.direction === 'better'
+						? t('maintenance_tracker', '{station} is {percent}% better than your other stations ({fills} fills, {stationEcon} vs {otherEcon}).', { station: outlier.stationName, percent: outlier.percentDiff, fills: outlier.qualifyingSegments, stationEcon: formatEconomy(outlier.stationEconomy, outlier.economyUnit), otherEcon: formatEconomy(outlier.otherEconomy, outlier.economyUnit) })
+						: t('maintenance_tracker', '{station} is {percent}% worse than your other stations ({fills} fills, {stationEcon} vs {otherEcon}).', { station: outlier.stationName, percent: outlier.percentDiff, fills: outlier.qualifyingSegments, stationEcon: formatEconomy(outlier.stationEconomy, outlier.economyUnit), otherEcon: formatEconomy(outlier.otherEconomy, outlier.economyUnit) }) }}
+				</p>
+			</NcNoteCard>
 			<div class="cards">
 				<section class="card" aria-labelledby="fuel-overall-heading">
 					<h3 id="fuel-overall-heading">

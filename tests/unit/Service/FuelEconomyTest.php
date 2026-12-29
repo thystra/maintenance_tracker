@@ -149,9 +149,14 @@ final class FuelEconomyTest extends TestCase {
 		self::assertSame('fuel_regimes', ImportPolicy::reference('fuel', 'context_id'));
 		self::assertSame('costs', ImportPolicy::reference('fuel', 'cost_id'));
 		self::assertSame('readings', ImportPolicy::reference('fuel', 'reading_id'));
+		self::assertSame('maint_gas_stations', ExportPolicy::TABLES['gas_stations']);
+		self::assertSame('gas_stations', ImportPolicy::reference('fuel', 'station_id'));
+		self::assertSame(['station_id' => 22], ImportPolicy::remap('fuel', ['station_id' => 2], ['gas_stations' => [2 => 22]], [], ['station_id' => 'int']));
+		self::assertSame(['station_id' => null], ImportPolicy::remap('fuel', ['station_id' => null], [], [], ['station_id' => 'int']));
 		$order = array_flip(ImportPolicy::ORDER);
 		self::assertLessThan($order['fuel'], $order['costs']);
 		self::assertLessThan($order['fuel'], $order['fuel_regimes']);
+		self::assertLessThan($order['fuel'], $order['gas_stations']);
 		$catalog = new AuditEventCatalog();
 		self::assertSame('fuel.created', $catalog->eventForChange('fuel', 'upsert', 1));
 		self::assertSame('fuel_regime.archived', $catalog->eventForChange('fuel_regime', 'delete', 2));
