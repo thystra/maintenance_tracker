@@ -107,7 +107,7 @@ raw GitHub image URLs on this mirror.
 | Component | Supported |
 |-----------|-----------|
 | Nextcloud | 33, 34, 35 |
-| PHP | 8.2 – 8.5, 64-bit, with the `zip` extension (Nextcloud 35 itself needs PHP 8.3 or newer) |
+| PHP | 8.5, 64-bit, with the `zip` extension |
 | Database | SQLite, PostgreSQL, MariaDB/MySQL |
 | Background jobs | System cron is strongly recommended (reminders, Activity, and calendar entries run as background jobs) |
 

@@ -12,7 +12,7 @@ import json,sys
 from pathlib import Path
 root=Path(sys.argv[1]); s=(root/'.forgejo/workflows/release.yml').read_text()
 images=json.loads((root/'ci/images/qualified-images.json').read_text())['images']
-assert images['nextcloud']['reference'] in s and images['php82']['reference'] in s
+assert images['nextcloud']['reference'] in s and images['php85']['reference'] in s
 assert 'workflow_dispatch:' in s and 'publish_appstore:' in s and 'default: false' in s
 assert 'needs: frontend' in s and 'path: release-source' in s
 assert 'ref: ${{ needs.frontend.outputs.commit }}' in s

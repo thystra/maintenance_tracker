@@ -11,10 +11,10 @@ checked-out repository during CI.
 
 ## Images
 
-- `ci-php:8.2-v2` — PHP 8.2, required PHP extensions including `ext-zip`,
-  Composer, Git, and the minimal Node runtime required by Forgejo JavaScript
-  actions.
-- `ci-php:8.5-v2` — the equivalent PHP 8.5 environment with `ext-zip`.
+- `ci-php:8.5-v2` — PHP 8.5, required PHP extensions including `ext-zip` and
+  `ext-mbstring`, Composer, Git, and the minimal Node runtime required by
+  Forgejo JavaScript actions. The PHP 8.2 image is no longer built or used
+  since the minimum PHP version was raised to 8.5.
 - `ci-nextcloud:v1` — Node 24 plus the Docker client used by the disposable
   Nextcloud integration harness. It does not start a Docker daemon; jobs still
   use the isolated runner-provided `DOCKER_HOST` transport.
@@ -56,7 +56,6 @@ The image names are nested under the repository name so Forgejo can associate
 them with this repository:
 
 ```text
-forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-php:8.2-v2
 forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-php:8.5-v2
 forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-nextcloud:v1
 ```
@@ -70,13 +69,12 @@ machine-readable authority for the currently qualified set is
 ### Qualified identities
 
 The PHP v2 images add `ext-zip`/`ZipArchive` so ZIP-backed application tests run
-in both supported PHP lanes. Each qualified image records its own source
+in the supported PHP lane. Each qualified image records its own source
 revision because toolchain generations can be advanced independently; the
 unchanged Nextcloud v1 harness therefore retains its original build provenance.
 
 | Toolchain | Mutable discovery tag | Immutable routine-CI identity | Build source revision |
 | --- | --- | --- | --- |
-| PHP 8.2 | `ci-php:8.2-v2` | `ci-php@sha256:d957cf0537413a4154e7c8fad4991b3489ed43cd4f4ab82cff0de355868be1a7` | `859bae481f6135d6164476a41560c6c315cd23e1` |
 | PHP 8.5 | `ci-php:8.5-v2` | `ci-php@sha256:5d77144ca454cd37b8df6cb2f3a084b6709928f6f3240cc280c140042c589333` | `859bae481f6135d6164476a41560c6c315cd23e1` |
 | Nextcloud harness | `ci-nextcloud:v1` | `ci-nextcloud@sha256:3eea2dd55afb6004f7d8721a5c9e497cccc1e53ce476e997706aa9222d885d2c` | `4ac2406a87aa4070ed50e3e8164b593699f4d470` |
 

@@ -7,7 +7,7 @@ must keep are in [AGENTS.md](../AGENTS.md) and
 
 ## Tooling
 
-- PHP 8.2–8.5 with Composer
+- PHP 8.5 with Composer
 - Node.js 24 with npm
 - Docker, for the integration tests (optional)
 
@@ -182,7 +182,7 @@ the PHP bundled in the official Nextcloud images, and `appinfo/info.xml` keeps
 `scripts/php86-canary.sh` builds `ci/images/php/Dockerfile` on PHP
 8.6.1-nts-bookworm on the runner's isolated Docker daemon and never pushes it.
 The official PHP 8.6 images no longer ship `ext-mbstring`, so that Dockerfile
-now compiles `mbstring` as well as `zip`; the published 8.2 and 8.5 images are
+now compiles `mbstring` as well as `zip`; the published 8.5 image is
 unchanged. Known PHP 8.6 difference: `trim()` now also strips form feed
 (``), so `WorkDefinitionService::optionalText()` accepts multiline text that
 ends in a form feed instead of rejecting it

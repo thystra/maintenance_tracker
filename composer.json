@@ -30,7 +30,7 @@
 		"openapi": "vendor-bin/openapi-extractor/vendor/bin/generate-spec . openapi.json --verbose"
 	},
 	"require": {
-		"php": ">=8.2 <8.6"
+		"php": ">=8.5 <8.6"
 	},
 	"require-dev": {
 		"nextcloud/ocp": "dev-stable34",
@@ -44,7 +44,7 @@
 		"optimize-autoloader": true,
 		"sort-packages": true,
 		"platform": {
-			"php": "8.2.0"
+			"php": "8.5.14"
 		}
 	},
 	"minimum-stability": "dev",

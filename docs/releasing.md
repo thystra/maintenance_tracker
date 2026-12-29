@@ -310,7 +310,7 @@ sudo -u www-data php occ app:enable maintenance_tracker   # or occ upgrade for a
 
 The workflow deliberately separates the existing digest-pinned, qualified Node
 image (Node 24, npm and Python for frontend/validator checks) from the qualified
-PHP 8.2 image (Composer, OpenAPI, packaging and signing). The PHP image includes
+PHP 8.5 image (Composer, OpenAPI, packaging and signing). The PHP image includes
 only the Node executable for Actions: it does not include npm or Python. No
 mutable image tags or package-manager bootstrap are used. Both jobs fail early
 with explicit command checks; PHP extensions and GNU tar are checked too.

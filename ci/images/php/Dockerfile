@@ -2,7 +2,7 @@
 
 # Defaults are pinned so the Dockerfile is valid when parsed or built directly.
 # scripts/build-ci-images.sh still supplies the reviewed base explicitly for
-# each image (including the PHP 8.2 override).
+# each image.
 ARG NODE_BASE=node:24.20.0-bookworm@sha256:be23f54a88d34e8824c741b19b91064094f92c1c97b194144bfc8b50d67258e2
 ARG COMPOSER_BASE=composer:2.10.3@sha256:4d045ea9f71d5d111a95e608400da61d187e487adf9eaf2dfe068998a8d4f584
 ARG PHP_BASE=php:8.5.5-cli-bookworm@sha256:36664e49e4bdc669d9e2cba2e708c288b7fafade442dd1cd3c30d6cb97370b82

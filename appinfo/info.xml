@@ -26,7 +26,7 @@ and the interface is English only for now.
 
 Privacy policy: https://github.com/thystra/maintenance_tracker/blob/main/docs/privacy-policy.md
 	]]></description>
-	<version>0.1.32</version>
+	<version>0.1.33</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author homepage="https://github.com/thystra">Alan Johnson</author>
 	<namespace>MaintenanceTracker</namespace>
@@ -43,7 +43,7 @@ Privacy policy: https://github.com/thystra/maintenance_tracker/blob/main/docs/pr
 	<screenshot>https://raw.githubusercontent.com/thystra/maintenance_tracker/main/docs/screenshots/car_tasks.png</screenshot>
 	<screenshot>https://raw.githubusercontent.com/thystra/maintenance_tracker/main/docs/screenshots/Fuel_dashboard.png</screenshot>
 	<dependencies>
-		<php min-version="8.2" max-version="8.5" min-int-size="64"/>
+		<php min-version="8.5" max-version="8.5" min-int-size="64"/>
 		<database>pgsql</database>
 		<database>mysql</database>
 		<database>sqlite</database>

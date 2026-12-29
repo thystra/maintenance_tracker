@@ -76,7 +76,7 @@ jobs:
     timeout-minutes: 45
     # This qualified PHP image has Node for JS actions, but NOT npm or Python.
     container:
-      image: forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-php@sha256:d957cf0537413a4154e7c8fad4991b3489ed43cd4f4ab82cff0de355868be1a7
+      image: forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-php@sha256:5d77144ca454cd37b8df6cb2f3a084b6709928f6f3240cc280c140042c589333
     steps:
       - name: Check out trusted workflow tools
         uses: https://data.forgejo.org/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09

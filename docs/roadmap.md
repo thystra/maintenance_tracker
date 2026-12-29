@@ -7,7 +7,7 @@ maintenance MVP.
 
 Implemented foundation:
 
-- Nextcloud 34/PHP 8.2–8.5 app shell.
+- Nextcloud 34/PHP 8.5 app shell.
 - Vue web entry point.
 - Authenticated OCS capabilities, workspace, and asset endpoints.
 - Private workspace and role-ready membership.
