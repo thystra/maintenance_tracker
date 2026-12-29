@@ -12,6 +12,19 @@ Every change set now bumps the app version by one patch level (in
 `package-lock.json`, checked by `npm run validate:project`) and gets its own
 section below, so upgrades run new migrations. Versions are not tagged.
 
+## [0.1.28] - 2026-12-28
+
+### Fixed
+
+- Receipt and file rows no longer squeeze the filename and file type into
+  narrow vertical columns on phones. On narrow screens the thumbnail and the
+  full filename share the first line and Remove moves to its own line below;
+  the Fill-ups and Costs file panels also drop their extra left indent on
+  narrow screens.
+- Task instructions and task notes keep their line breaks. Multi-line text
+  entered in the task form is saved with line breaks normalized to LF, while
+  other control characters are still rejected.
+
 ## [0.1.27] - 2026-11-09
 
 ### Added

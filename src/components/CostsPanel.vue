@@ -362,6 +362,12 @@ onMounted(load)
 	list-style: none;
 }
 
+@media (max-width: 640px) {
+	.files {
+		margin-inline-start: 0;
+	}
+}
+
 .form {
 	display: grid;
 	gap: 12px;

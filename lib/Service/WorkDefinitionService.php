@@ -81,8 +81,8 @@ final class WorkDefinitionService {
 		$key = $this->key($input['key'], 'key');
 		$title = $this->text($input['title'], 'title', 255);
 		$kind = $this->key($input['kind'], 'kind');
-		$instructions = $this->optionalText($input['instructions'] ?? null, 'instructions', 10000);
-		$notes = $this->optionalText($input['notes'] ?? null, 'notes', 20000);
+		$instructions = $this->optionalText($input['instructions'] ?? null, 'instructions', 10000, true);
+		$notes = $this->optionalText($input['notes'] ?? null, 'notes', 20000, true);
 		$status = $this->status($input['status'] ?? 'active');
 		$schedule = $this->normalizeSchedule($context, $asset->getId(), $input['schedule']);
 		$uuid = array_key_exists('uuid', $input)
@@ -176,10 +176,10 @@ final class WorkDefinitionService {
 			$definition->setKind($this->key($input['kind'], 'kind'));
 		}
 		if (array_key_exists('instructions', $input)) {
-			$definition->setInstructions($this->optionalText($input['instructions'], 'instructions', 10000));
+			$definition->setInstructions($this->optionalText($input['instructions'], 'instructions', 10000, true));
 		}
 		if (array_key_exists('notes', $input)) {
-			$definition->setNotes($this->optionalText($input['notes'], 'notes', 20000));
+			$definition->setNotes($this->optionalText($input['notes'], 'notes', 20000, true));
 		}
 		if (array_key_exists('status', $input)) {
 			$definition->setStatus($this->status($input['status']));
@@ -517,11 +517,26 @@ final class WorkDefinitionService {
 		return $value;
 	}
 
-	private function optionalText(mixed $value, string $field, int $maximum): ?string {
+	/**
+	 * Optional bounded text. With $newlines, line breaks are kept (CRLF and CR
+	 * are normalized to LF) so multi-line instructions and notes survive;
+	 * every other control character is still rejected.
+	 */
+	private function optionalText(mixed $value, string $field, int $maximum, bool $newlines = false): ?string {
 		if ($value === null || $value === '') {
 			return null;
 		}
-		return $this->text($value, $field, $maximum);
+		if (!$newlines) {
+			return $this->text($value, $field, $maximum);
+		}
+		if (!is_string($value)) {
+			throw new ValidationException("{$field} must be a string");
+		}
+		$value = trim(str_replace(["\r\n", "\r"], "\n", $value));
+		if (mb_strlen($value) > $maximum || preg_match('//u', $value) !== 1 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', $value) === 1) {
+			throw new ValidationException("{$field} contains unsupported content");
+		}
+		return $value === '' ? null : $value;
 	}
 
 	/** @param list<string> $allowed */

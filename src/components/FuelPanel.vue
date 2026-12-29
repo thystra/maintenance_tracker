@@ -574,6 +574,12 @@ onMounted(async () => {
 	padding: 8px 16px 16px 52px;
 }
 
+@media (max-width: 640px) {
+	.files {
+		padding: 8px 4px 12px;
+	}
+}
+
 .muted {
 	margin: 4px 0;
 	color: var(--color-text-maxcontrast);
