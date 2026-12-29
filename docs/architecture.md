@@ -24,7 +24,11 @@ authentication, CSRF handling, rate limiting, logging, and CSP remain in force.
 - Nextcloud 33 through 35. Each declared release runs the full disposable
   integration suite on SQLite, PostgreSQL, and MariaDB in CI, plus an
   upgrade-migration test from the v0.1.10 schema.
-- PHP 8.5 syntax, tested on 8.5, with an informational PHP 8.6 canary.
+- PHP 8.4–8.5 syntax. PHP 8.4 is tested by the Nextcloud 33 integration jobs
+  using the official Nextcloud images; PHP 8.5 is the production target and has
+  its own CI lane, with an informational PHP 8.6 canary. The minimum PHP version
+  is 8.4 and will be raised to 8.5 when Nextcloud 33 support is dropped after
+  February 17, 2027.
 - Only public `OCP` APIs. Private `OC` and `OCA\DAV` classes are not app
   dependencies.
 - Vue 3 and current `@nextcloud/vue` packages for the web client.

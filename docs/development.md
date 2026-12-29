@@ -7,7 +7,7 @@ must keep are in [AGENTS.md](../AGENTS.md) and
 
 ## Tooling
 
-- PHP 8.5 with Composer
+- PHP 8.4–8.5 with Composer (minimum 8.4; raising to 8.5 when Nextcloud 33 support is dropped after February 17, 2027)
 - Node.js 24 with npm
 - Docker, for the integration tests (optional)
 

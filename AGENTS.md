@@ -24,7 +24,7 @@ Environment-specific deployment belongs in infrastructure management.
 Current application contract:
 
 - Nextcloud 33 through 35, each exercised by the CI integration matrix;
-- PHP 8.5 (PHP 8.2 through 8.4 are no longer supported);
+- PHP 8.4 and 8.5, with PHP 8.5 the primary production target (PHP 8.2 and 8.3 are no longer supported); the minimum PHP version will be raised to 8.5 when Nextcloud 33 support is dropped after its end of life on February 17, 2027.
 - Node.js 24 for frontend builds;
 - PostgreSQL, MariaDB/MySQL, and SQLite through public Nextcloud database APIs;
 - only public `OCP` APIs in application code;

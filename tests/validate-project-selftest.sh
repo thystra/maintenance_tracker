@@ -97,6 +97,10 @@ PY
 expect_rejected 'a mutable CI image tag' 'Routine CI must pin the qualified PHP 8.5 image digest.' "$tmp/image-digest.out"
 
 copy_fixture
+sed -i 's/<php min-version="8.4"/<php min-version="8.5"/' "$tmp/fixture/appinfo/info.xml"
+expect_rejected 'a mismatched minimum PHP version' 'Metadata and Composer must require PHP 8.4 through 8.5' "$tmp/php-minimum.out"
+
+copy_fixture
 python3 - "$tmp/fixture/ci/images/qualified-images.json" <<'PY'
 import json, sys
 from pathlib import Path

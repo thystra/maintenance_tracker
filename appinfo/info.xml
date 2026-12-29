@@ -43,7 +43,7 @@ Privacy policy: https://github.com/thystra/maintenance_tracker/blob/main/docs/pr
 	<screenshot>https://raw.githubusercontent.com/thystra/maintenance_tracker/main/docs/screenshots/car_tasks.png</screenshot>
 	<screenshot>https://raw.githubusercontent.com/thystra/maintenance_tracker/main/docs/screenshots/Fuel_dashboard.png</screenshot>
 	<dependencies>
-		<php min-version="8.5" max-version="8.5" min-int-size="64"/>
+		<php min-version="8.4" max-version="8.5" min-int-size="64"/>
 		<database>pgsql</database>
 		<database>mysql</database>
 		<database>sqlite</database>

@@ -7,7 +7,7 @@ maintenance MVP.
 
 Implemented foundation:
 
-- Nextcloud 34/PHP 8.5 app shell.
+- Nextcloud 34/PHP 8.4–8.5 app shell.
 - Vue web entry point.
 - Authenticated OCS capabilities, workspace, and asset endpoints.
 - Private workspace and role-ready membership.
@@ -81,6 +81,8 @@ Core MVP behavior includes:
 - JSON/CSV export.
 - Nextcloud Activity and notifications.
 - Existing writable-calendar selection and idempotent event creation.
+
+The minimum PHP version is 8.4 and will be raised to 8.5 when Nextcloud 33 support is dropped after its end of life on February 17, 2027.
 
 Design direction and deferred subsystems are recorded in `docs/product-architecture.md`.
 

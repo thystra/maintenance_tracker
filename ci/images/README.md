@@ -14,7 +14,9 @@ checked-out repository during CI.
 - `ci-php:8.5-v2` — PHP 8.5, required PHP extensions including `ext-zip` and
   `ext-mbstring`, Composer, Git, and the minimal Node runtime required by
   Forgejo JavaScript actions. The PHP 8.2 image is no longer built or used
-  since the minimum PHP version was raised to 8.5.
+  since the minimum PHP version was raised to 8.4. PHP 8.4 is covered by the
+  official Nextcloud 33 images. The minimum PHP version will be raised to 8.5
+  when Nextcloud 33 support is dropped after February 17, 2027.
 - `ci-nextcloud:v1` — Node 24 plus the Docker client used by the disposable
   Nextcloud integration harness. It does not start a Docker daemon; jobs still
   use the isolated runner-provided `DOCKER_HOST` transport.
