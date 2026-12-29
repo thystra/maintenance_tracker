@@ -35,8 +35,8 @@ use OCP\AppFramework\Utility\ITimeFactory;
  */
 final class FuelService {
 	public const MAX_REGIMES = 50;
-	public const TICKET_FIELDS = ['uuid', 'filledAt', 'odometer', 'odometerUnit', 'readingUuid', 'meterUuid', 'volume', 'volumeUnit', 'fullFill', 'missedPrevious', 'fuelType', 'station', 'regimeUuid', 'totalCost', 'currency', 'notes'];
-	private const TICKET_UPDATE_FIELDS = ['filledAt', 'odometer', 'odometerUnit', 'volume', 'volumeUnit', 'fullFill', 'missedPrevious', 'fuelType', 'station', 'regimeUuid', 'totalCost', 'currency', 'notes'];
+	public const TICKET_FIELDS = ['uuid', 'filledAt', 'odometer', 'odometerUnit', 'readingUuid', 'meterUuid', 'volume', 'volumeUnit', 'fullFill', 'missedPrevious', 'fuelType', 'station', 'stationUuid', 'latitude', 'longitude', 'regimeUuid', 'totalCost', 'currency', 'notes'];
+	private const TICKET_UPDATE_FIELDS = ['filledAt', 'odometer', 'odometerUnit', 'volume', 'volumeUnit', 'fullFill', 'missedPrevious', 'fuelType', 'station', 'stationUuid', 'latitude', 'longitude', 'regimeUuid', 'totalCost', 'currency', 'notes'];
 
 	public function __construct(
 		private FuelRepository $repository,
@@ -55,6 +55,7 @@ final class FuelService {
 		private EvidenceRepository $evidence,
 		private EditPolicyService $editPolicy,
 		private EditHistoryService $editHistory,
+		private GasStationService $gasStations,
 	) {
 	}
 
@@ -276,6 +277,15 @@ final class FuelService {
 			throw new RevisionConflictException('The supplied fuel ticket UUID already exists with different data');
 		}
 
+		$stationUuidIn = array_key_exists('stationUuid', $input) ? CatalogInput::optionalUuid($input['stationUuid'], 'stationUuid') : null;
+		$coordsIn = GasStationPolicy::validateCoordinates($input['latitude'] ?? null, $input['longitude'] ?? null);
+		$resolvedStation = $this->gasStations->resolveForFuel($context, $stationUuidIn, $row['station'], $coordsIn['latitude'], $coordsIn['longitude']);
+		if ($resolvedStation !== null) {
+			$row['station'] = $resolvedStation['name'];
+			$row['station_id'] = $resolvedStation['id'];
+		} else {
+			$row['station_id'] = null;
+		}
 		$row += $this->odometer($context, $asset, $settings, $uuid, $filledAt, $input);
 		$total = $input['totalCost'] ?? null;
 		$row['cost_id'] = ($total === null || $total === '') ? null : $this->createCost($context, $asset, $row, $total, $input['currency'] ?? null);
@@ -320,8 +330,13 @@ final class FuelService {
 		if (array_key_exists('fuelType', $input)) {
 			$changes['fuel_type'] = FuelEconomy::fuelType($input['fuelType']);
 		}
-		if (array_key_exists('station', $input)) {
-			$changes['station'] = CatalogInput::optionalText($input['station'], 'station', 255);
+		if (array_key_exists('station', $input) || array_key_exists('stationUuid', $input)) {
+			$stationText = array_key_exists('station', $input) ? CatalogInput::optionalText($input['station'], 'station', 255) : null;
+			$stationUuidIn = array_key_exists('stationUuid', $input) ? CatalogInput::optionalUuid($input['stationUuid'], 'stationUuid') : null;
+			$coordsIn = GasStationPolicy::validateCoordinates($input['latitude'] ?? null, $input['longitude'] ?? null);
+			$resolvedStation = $this->gasStations->resolveForFuel($context, $stationUuidIn, $stationText, $coordsIn['latitude'], $coordsIn['longitude']);
+			$changes['station'] = $resolvedStation !== null ? $resolvedStation['name'] : $stationText;
+			$changes['station_id'] = $resolvedStation !== null ? $resolvedStation['id'] : null;
 		}
 		if (array_key_exists('notes', $input)) {
 			$changes['notes'] = CatalogInput::optionalText($input['notes'], 'notes', 2000, true);
@@ -408,10 +423,20 @@ final class FuelService {
 				];
 			}
 		}
+		$stationNames = [];
+		foreach ($this->repository->tickets($workspaceId, $asset->getId()) as $tRow) {
+			if (!empty($tRow['station_uuid'])) {
+				$stationNames[(string)$tRow['station_uuid']] = (string)($tRow['station_name'] ?? $tRow['station'] ?? $tRow['station_uuid']);
+			}
+		}
+		$inPeriodSegments = array_values(array_filter($computed['segments'], static fn (array $seg): bool => $seg['valid'] && $seg['endAt'] >= $start && $seg['endAt'] <= $end));
+		$stationAnalysis = GasStationPolicy::analyzeOutliers($inPeriodSegments, $stationNames, $economyUnit);
 		return ['assetUuid' => $asset->getUuid(), 'period' => $period] + $stats + [
 			'chart' => array_slice($points, -60),
 			'invalidSegments' => count(array_filter($computed['segments'], static fn (array $s): bool => !$s['valid'])),
 			'openFills' => $computed['openFills'],
+			'stationStats' => $stationAnalysis['stations'],
+			'stationOutliers' => $stationAnalysis['outliers'],
 		];
 	}
 
@@ -861,6 +886,7 @@ final class FuelService {
 			'missedPrevious' => self::bool($row['missed_previous']),
 			'fuelType' => $row['fuel_type'] === null ? null : (string)$row['fuel_type'],
 			'station' => $row['station'] === null ? null : (string)$row['station'],
+			'stationUuid' => !empty($row['station_uuid']) ? (string)$row['station_uuid'] : null,
 			'regimeUuid' => $row['context_uuid'] === null ? null : (string)$row['context_uuid'],
 			'regimeName' => $row['context_name'] === null ? null : (string)$row['context_name'],
 			'costUuid' => $cost ? (string)$row['cost_uuid'] : null,
@@ -908,6 +934,7 @@ final class FuelService {
 			'regime' => $row['context_uuid'] === null ? null : (string)$row['context_uuid'],
 			'costMinor' => $cost ? (int)$row['cost_minor'] : null,
 			'currency' => $cost ? (string)$row['cost_currency'] : null,
+			'stationUuid' => !empty($row['station_uuid']) ? (string)$row['station_uuid'] : null,
 		];
 	}
 

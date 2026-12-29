@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { FuelOdometerLink, FuelPeriod, FuelRegime, FuelSettings, FuelStats, FuelSummaryItem, FuelTicket, FuelTicketInput, FuelTicketList, FuelVehicle } from '../fuelTypes.ts'
+import type { ExifGpsResult, FuelOdometerLink, FuelPeriod, FuelRegime, FuelSettings, FuelStats, FuelSummaryItem, FuelTicket, FuelTicketInput, FuelTicketList, FuelVehicle, GasStation, GasStationInput, NearestGasStationResult } from '../fuelTypes.ts'
 import type { OcsEnvelope } from './api.ts'
 
 import axios from '@nextcloud/axios'
@@ -61,4 +61,31 @@ export async function getFuelVehicles(): Promise<{ items: FuelVehicle[] }> {
 
 export async function linkFuelOdometer(assetUuid: string): Promise<FuelOdometerLink> {
 	return data(await axios.post<OcsEnvelope<FuelOdometerLink>>(asset(assetUuid, 'fuel-odometer'), {}, requestOptions))
+}
+
+export async function getGasStations(q?: string): Promise<{ items: GasStation[] }> {
+	return data(await axios.get<OcsEnvelope<{ items: GasStation[] }>>(endpoint('/gas-stations'), { ...requestOptions, params: q ? { q } : undefined }))
+}
+
+export async function createGasStation(station: GasStationInput): Promise<GasStation> {
+	return data(await axios.post<OcsEnvelope<GasStation>>(endpoint('/gas-stations'), { station }, requestOptions))
+}
+
+export async function updateGasStation(uuid: string, expectedRevision: number, station: GasStationInput): Promise<GasStation> {
+	return data(await axios.patch<OcsEnvelope<GasStation>>(endpoint(`/gas-stations/${encodeURIComponent(uuid)}`), { expectedRevision, station }, requestOptions))
+}
+
+export async function archiveGasStation(uuid: string, expectedRevision: number): Promise<GasStation> {
+	return data(await axios.delete<OcsEnvelope<GasStation>>(endpoint(`/gas-stations/${encodeURIComponent(uuid)}`), { ...requestOptions, params: { expectedRevision } }))
+}
+
+export async function findNearestGasStation(lat: number, lon: number, radiusMeters = 100): Promise<NearestGasStationResult> {
+	return data(await axios.get<OcsEnvelope<NearestGasStationResult>>(endpoint('/gas-stations/nearest'), { ...requestOptions, params: { lat, lon, radiusMeters } }))
+}
+
+export async function detectExifGps(file: File, radiusMeters = 100): Promise<ExifGpsResult> {
+	const form = new FormData()
+	form.append('file', file)
+	form.append('radiusMeters', String(radiusMeters))
+	return data(await axios.post<OcsEnvelope<ExifGpsResult>>(endpoint('/gas-stations/detect-exif'), form, requestOptions))
 }

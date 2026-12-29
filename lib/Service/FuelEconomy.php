@@ -123,15 +123,22 @@ final class FuelEconomy {
 			$volume = 0;
 			$missed = false;
 			$regimes = [];
+			$anchorStation = isset($anchor['stationUuid']) && is_string($anchor['stationUuid']) && $anchor['stationUuid'] !== '' ? $anchor['stationUuid'] : null;
+			$sameStation = $anchorStation !== null;
 			foreach ($pending as $p) {
 				$volume += $p['volumeUl'];
 				$missed = $missed || $p['missed'];
 				$regimes[$p['regime'] ?? ''] = true;
+				$pStation = isset($p['stationUuid']) && is_string($p['stationUuid']) && $p['stationUuid'] !== '' ? $p['stationUuid'] : null;
+				if ($sameStation && $pStation !== $anchorStation) {
+					$sameStation = false;
+				}
 			}
 			$reason = $missed ? 'missed_fill' : ($distance <= 0 ? 'odometer' : null);
 			$mixed = count($regimes) > 1;
 			$regime = $mixed ? null : (array_key_first($regimes) === '' ? null : (string)array_key_first($regimes));
 			$segments[] = [
+				'stationUuid' => $sameStation ? $anchorStation : null,
 				'fromUuid' => $anchor['uuid'],
 				'toUuid' => $fill['uuid'],
 				'startAt' => $anchor['filledAt'],

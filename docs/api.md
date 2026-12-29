@@ -1026,3 +1026,12 @@ Delivery happens in background jobs (`occ maintenance_tracker:integrations:run` 
 - `GET /api/v1/edit-policy` — Returns the workspace's old-entry editing policy (`mode`: `always`, `within_days`, or `never`; `windowDays`; `revision`; `source`).
 - `PUT /api/v1/edit-policy` — Updates the workspace's old-entry editing policy (Owner/Manager, `inventory.manage`).
 - `GET /api/v1/edit-history/{entityType}/{entityUuid}` — Returns append-only field-level edit history for an `activity`, `fuel`, or `cost` entry.
+
+
+## Gas Stations and MPG Outlier Analysis (0.1.32)
+
+- `GET /api/v1/gas-stations` — Lists or searches (`?q=`) active gas stations in the workspace with per-station fill counts and last fill timestamp.
+- `GET /api/v1/gas-stations/nearest` — Finds the closest gas station within `radiusMeters` (default 100 m) of `lat`/`lon` using haversine distance.
+- `POST /api/v1/gas-stations/detect-exif` — Best-effort server-side EXIF GPS extraction (`exif_read_data`) on an uploaded receipt photo with nearest-station matching.
+- `POST /api/v1/gas-stations`, `GET /api/v1/gas-stations/{uuid}`, `PATCH /api/v1/gas-stations/{uuid}`, `DELETE /api/v1/gas-stations/{uuid}` — CRUD for workspace gas stations.
+- `GET /api/v1/assets/{assetUuid}/fuel-stats` — Now includes `stationStats` and `stationOutliers` for single-station full-to-full stretches with 3+ qualifying fills and >= 10% MPG difference.

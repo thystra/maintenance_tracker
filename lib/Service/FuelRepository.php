@@ -14,7 +14,7 @@ use OCP\IDBConnection;
 
 /** Row access for fuel settings (maint_vehicle), regimes (maint_contexts) and tickets (maint_fuel). */
 class FuelRepository {
-	private const INT_COLUMNS = ['workspace_id', 'asset_id', 'odometer_mm', 'meter_id', 'reading_id', 'volume_ul', 'context_id', 'cost_id', 'filled_at', 'sort_order', 'revision', 'created_at', 'updated_at', 'deleted_at'];
+	private const INT_COLUMNS = ['workspace_id', 'asset_id', 'odometer_mm', 'meter_id', 'reading_id', 'volume_ul', 'context_id', 'cost_id', 'station_id', 'filled_at', 'sort_order', 'revision', 'created_at', 'updated_at', 'deleted_at'];
 	private const BOOL_COLUMNS = ['full_fill', 'missed_previous', 'is_default'];
 	private const STRING_COLUMNS = ['uuid', 'name', 'fuel_tab', 'distance_unit', 'volume_unit', 'economy_unit', 'fuel_type', 'odometer_value', 'odometer_unit', 'volume_value', 'station', 'notes'];
 
@@ -141,13 +141,14 @@ class FuelRepository {
 	private function select(): IQueryBuilder {
 		$q = $this->db->getQueryBuilder();
 		$q->select('f.*', 'a.uuid AS asset_uuid', 'ctx.uuid AS context_uuid', 'ctx.name AS context_name', 'm.uuid AS meter_uuid', 'r.uuid AS reading_uuid',
-			'c.uuid AS cost_uuid', 'c.amount_minor AS cost_minor', 'c.currency AS cost_currency', 'c.revision AS cost_revision', 'c.deleted_at AS cost_deleted_at')
+			'c.uuid AS cost_uuid', 'c.amount_minor AS cost_minor', 'c.currency AS cost_currency', 'c.revision AS cost_revision', 'c.deleted_at AS cost_deleted_at', 'gs.uuid AS station_uuid', 'gs.name AS station_name')
 			->from('maint_fuel', 'f')
 			->innerJoin('f', 'maint_assets', 'a', $q->expr()->eq('f.asset_id', 'a.id'))
 			->leftJoin('f', 'maint_contexts', 'ctx', $q->expr()->eq('f.context_id', 'ctx.id'))
 			->leftJoin('f', 'maint_meters', 'm', $q->expr()->eq('f.meter_id', 'm.id'))
 			->leftJoin('f', 'maint_readings', 'r', $q->expr()->eq('f.reading_id', 'r.id'))
-			->leftJoin('f', 'maint_costs', 'c', $q->expr()->eq('f.cost_id', 'c.id'));
+			->leftJoin('f', 'maint_costs', 'c', $q->expr()->eq('f.cost_id', 'c.id'))
+			->leftJoin('f', 'maint_gas_stations', 'gs', $q->expr()->eq('f.station_id', 'gs.id'));
 		return $q;
 	}
 

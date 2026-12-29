@@ -74,6 +74,7 @@ export interface FuelTicket {
 	missedPrevious: boolean
 	fuelType: FuelType | null
 	station: string | null
+	stationUuid?: string | null
 	regimeUuid: string | null
 	regimeName: string | null
 	costUuid: string | null
@@ -99,6 +100,9 @@ export interface FuelTicketInput {
 	missedPrevious?: boolean
 	fuelType?: FuelType | null
 	station?: string | null
+	stationUuid?: string | null
+	latitude?: number | null
+	longitude?: number | null
 	regimeUuid?: string | null
 	totalCost?: string | null
 	currency?: string | null
@@ -128,6 +132,67 @@ export interface FuelStats {
 	chart: Array<{ date: string, economy: number | null, regimeUuid: string | null, mixed: boolean }>
 	invalidSegments: number
 	openFills: number
+	stationStats?: StationEconomyStat[]
+	stationOutliers?: StationOutlier[]
 }
 
 export interface FuelSummaryItem { assetUuid: string, name: string, lastFilledAt: string, economyUnit: EconomyUnit, lastEconomy: number | null, economy90d: number | null, segments90d: number }
+
+export interface GasStation {
+	uuid: string
+	name: string
+	address: string | null
+	phone: string | null
+	latitude: number | null
+	longitude: number | null
+	notes: string | null
+	revision: number
+	createdAt: string
+	updatedAt: string
+	deletedAt: string | null
+	fillCount: number
+	lastFilledAt: string | null
+}
+
+export interface GasStationInput {
+	uuid?: string
+	name?: string
+	address?: string | null
+	phone?: string | null
+	latitude?: number | null
+	longitude?: number | null
+	notes?: string | null
+}
+
+export interface StationEconomyStat {
+	stationUuid: string
+	stationName: string
+	qualifyingSegments: number
+	mpg: number | null
+	economy: number | null
+}
+
+export interface StationOutlier {
+	stationUuid: string
+	stationName: string
+	qualifyingSegments: number
+	stationMpg: number
+	otherMpg: number
+	stationEconomy: number | null
+	otherEconomy: number | null
+	economyUnit: EconomyUnit
+	percentDiff: number
+	direction: 'better' | 'worse'
+}
+
+export interface NearestGasStationResult {
+	station: GasStation | null
+	distanceMeters: number | null
+}
+
+export interface ExifGpsResult {
+	latitude: number | null
+	longitude: number | null
+	station: GasStation | null
+	distanceMeters: number | null
+}

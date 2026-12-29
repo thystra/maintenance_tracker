@@ -41,6 +41,7 @@ final class UserLifecycleService {
 		'maint_costs',
 		'maint_cost_settings',
 		'maint_part_compat',
+		'maint_gas_stations',
 		'maint_vendors',
 		'maint_fit_slots',
 		'maint_prof_bind',
