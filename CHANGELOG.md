@@ -23,6 +23,7 @@ section below, so upgrades run new migrations. Versions are not tagged.
 
 ### Fixed
 
+- Fixed restoring a workspace export that contains fill-ups; exports and restores now include gas stations and preserve the link from each fill-up to its station.
 - Fixed internal server errors when creating, updating or archiving gas stations, including automatically creating a station while logging fuel.
 
 ## [0.1.31] - 2026-12-28

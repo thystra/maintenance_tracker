@@ -614,7 +614,7 @@ expect(!/OCP\\Files|IRootFolder|EvidenceService \$/.test(fuelService), 'The fuel
 expect(fuelService.includes("'category' => 'fuel'") && fuelService.includes("'cost_id'") && !/'(amount|price)_minor'/.test(await read('lib/Migration/Version1160Date20261018180000.php')), 'Fuel prices must live in a linked maint_costs entry, not on the fuel ticket.')
 expect(fuelService.includes("'source' => ['type' => 'fuel'"), 'Fuel odometer values must be recorded as meter readings with source type fuel.')
 expect(fuelEconomy.includes("'mixed' => $mixed") && fuelEconomy.includes('missed_fill'), 'Fuel economy must mark mixed-regime stretches and skip stretches with a missed fill-up.')
-expect(importPolicy.includes("'fuel' => ['context_id' => 'fuel_regimes', 'cost_id' => 'costs']"), 'Restore must remap fuel ticket regimes and cost entries.')
+expect(importPolicy.includes("'fuel' => ['context_id' => 'fuel_regimes', 'cost_id' => 'costs', 'station_id' => 'gas_stations']"), 'Restore must remap fuel ticket regimes and cost entries.')
 for (const table of ['maint_fuel', 'maint_contexts', 'maint_vehicle']) {
 	expect(userLifecycle.indexOf(`'${table}'`) !== -1 && userLifecycle.indexOf(`'${table}'`) < userLifecycle.indexOf("'maint_costs'"), `${table} must be purged before maint_costs.`)
 }
