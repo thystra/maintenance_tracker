@@ -13,9 +13,6 @@ on:
     - cron: '23 2 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 # Upgrade-test starting points (docs/development.md#upgrade-policy): the latest
 # tagged release plus the oldest supported release, as space-separated git refs.
 # After a release, add or replace its tag here. Until the first release tag,
