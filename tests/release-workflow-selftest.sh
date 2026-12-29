@@ -173,7 +173,7 @@ printf '%s' "$body" > "$out"
 CURL
 chmod +x "$tmp/bin/curl"
 export GH="$gh" MOCK_COMMIT=0123456789abcdef0123456789abcdef01234567
-export GITHUB_RELEASE_TOKEN=fixture-gh-token COMMIT="$MOCK_COMMIT" GITHUB_TAG_POLL_SECONDS=1
+export GH_RELEASE_TOKEN=fixture-gh-token COMMIT="$MOCK_COMMIT" GITHUB_TAG_POLL_SECONDS=1
 gh_reset() { rm -rf "$gh"; mkdir -p "$gh/uploaded"; : > "$MOCK_LOG"; }
 gh_run() { GH_MODE="$1" bash "$root/scripts/publish-github-release.sh"; }
 posts() { grep -c '^POST ' "$MOCK_LOG" || true; }
@@ -239,7 +239,7 @@ grep -q 'differs from the built archive' "$tmp/gh-public.out"
 
 # Missing token: fail before any request.
 gh_reset
-GITHUB_RELEASE_TOKEN='' GH_MODE=new bash "$root/scripts/publish-github-release.sh" > "$tmp/gh-notoken.out" 2>&1 && exit 1
+GH_RELEASE_TOKEN='' GH_MODE=new bash "$root/scripts/publish-github-release.sh" > "$tmp/gh-notoken.out" 2>&1 && exit 1
 [ ! -s "$MOCK_LOG" ]
 
 # Workflow wiring: GitHub release after the Forgejo release, App Store after GitHub, GitHub download URL.
@@ -250,7 +250,7 @@ github_line="$(grep -n 'scripts/publish-github-release.sh' "$wf" | head -1 | cut
 appstore_line="$(grep -n 'scripts/publish-appstore.sh' "$wf" | head -1 | cut -d: -f1)"
 [ -n "$forgejo_line" ] && [ -n "$github_line" ] && [ -n "$appstore_line" ]
 [ "$forgejo_line" -lt "$github_line" ] && [ "$github_line" -lt "$appstore_line" ]
-grep -q 'secrets.GITHUB_RELEASE_TOKEN' "$wf"
+grep -q 'secrets.GH_RELEASE_TOKEN' "$wf"
 grep -Fq 'download="https://github.com/thystra/maintenance_tracker/releases/download/$TAG/' "$wf"
 if grep -Fq '$SERVER/$REPO/releases/download' "$wf"; then exit 1; fi
 grep -Fq 'COMMIT: ${{ needs.frontend.outputs.commit }}' "$wf"

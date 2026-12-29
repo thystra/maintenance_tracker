@@ -16,7 +16,7 @@
 # Finally it checks that the public archive downloads anonymously and matches
 # the local archive's SHA-256, because the App Store fetches it anonymously.
 #
-# Required env: GITHUB_RELEASE_TOKEN, TAG, VERSION, COMMIT
+# Required env: GH_RELEASE_TOKEN, TAG, VERSION, COMMIT
 # Optional env: ARTIFACT_DIR (build/artifacts), GITHUB_REPOSITORY_SLUG
 #               (thystra/maintenance_tracker), MT_GITHUB_API_URL,
 #               MT_GITHUB_UPLOAD_URL, MT_GITHUB_WEB_URL (self-test only),
@@ -24,7 +24,7 @@
 #               GITHUB_TAG_POLL_SECONDS (20)
 # shellcheck disable=SC2016 # PHP variables are intentionally single-quoted.
 set -euo pipefail
-: "${GITHUB_RELEASE_TOKEN:?GITHUB_RELEASE_TOKEN is required to publish the GitHub release.}"
+: "${GH_RELEASE_TOKEN:?GH_RELEASE_TOKEN is required to publish the GitHub release.}"
 : "${TAG:?}" "${VERSION:?}" "${COMMIT:?}"
 [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "$TAG" = "v$VERSION" ] || { echo 'Tag must be vMAJOR.MINOR.PATCH and match the version.' >&2; exit 2; }
 [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo 'COMMIT must be a full 40-character commit SHA.' >&2; exit 2; }
@@ -50,7 +50,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 gh_api() { # gh_api METHOD PATH OUTFILE [extra curl args...] -> prints HTTP status
 	curl -sS -o "$3" -w '%{http_code}' -X "$1" \
-		-H "Authorization: Bearer $GITHUB_RELEASE_TOKEN" \
+		-H "Authorization: Bearer $GH_RELEASE_TOKEN" \
 		-H 'Accept: application/vnd.github+json' \
 		-H 'X-GitHub-Api-Version: 2022-11-28' \
 		"${@:4}" "$api/repos/$slug$2"
@@ -132,7 +132,7 @@ for file in "${files[@]}"; do
 		*) ctype=application/octet-stream ;;
 		esac
 		code="$(curl -sS -o "$tmp/upload.json" -w '%{http_code}' -X POST \
-			-H "Authorization: Bearer $GITHUB_RELEASE_TOKEN" \
+			-H "Authorization: Bearer $GH_RELEASE_TOKEN" \
 			-H 'Accept: application/vnd.github+json' \
 			-H 'X-GitHub-Api-Version: 2022-11-28' \
 			-H "Content-Type: $ctype" \

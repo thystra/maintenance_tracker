@@ -106,10 +106,10 @@ jobs:
           bash "$GITHUB_WORKSPACE/tests/release-workflow-selftest.sh" php
       - name: Check the GitHub release token before creating any release
         env:
-          GITHUB_RELEASE_TOKEN: ${{ secrets.GITHUB_RELEASE_TOKEN }}
+          GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "$GITHUB_RELEASE_TOKEN" || { echo 'GITHUB_RELEASE_TOKEN is required to publish the public GitHub release.' >&2; exit 1; }
+          test -n "$GH_RELEASE_TOKEN" || { echo 'GH_RELEASE_TOKEN is required to publish the public GitHub release.' >&2; exit 1; }
       - name: Check App Store prerequisites before creating any release
         if: ${{ vars.APPSTORE_PUBLISH == 'true' && (forgejo.event_name != 'workflow_dispatch' || forgejo.event.inputs.publish_appstore == 'true') }}
         env:
@@ -148,7 +148,7 @@ jobs:
       - name: Publish the same assets as a GitHub release on the public mirror
         working-directory: release-source
         env:
-          GITHUB_RELEASE_TOKEN: ${{ secrets.GITHUB_RELEASE_TOKEN }}
+          GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
           TAG: ${{ needs.frontend.outputs.tag }}
           VERSION: ${{ needs.frontend.outputs.version }}
           COMMIT: ${{ needs.frontend.outputs.commit }}

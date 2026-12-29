@@ -75,7 +75,7 @@ for each of these (three separate secrets; do not reuse values):
 | `APP_SIGNING_KEY` | Full PEM of `maintenance_tracker.key`, including the `BEGIN`/`END` lines | Builds `maintenance_tracker.tar.gz.sig` for the App Store |
 | `RELEASE_TOKEN` | Optional Forgejo personal access token with *repository: read and write* | Only if the job token returns `403` creating the Forgejo release |
 | `APPSTORE_TOKEN` | Token from [apps.nextcloud.com](https://apps.nextcloud.com) (account → API token; GitHub-login accounts must use a token) | Authenticates `POST /api/v1/apps/releases` |
-| `GITHUB_RELEASE_TOKEN` | GitHub fine-grained personal access token for `thystra/maintenance_tracker` with *Contents: read and write* (see below) | Creates the public GitHub release and uploads the same assets |
+| `GH_RELEASE_TOKEN` | GitHub fine-grained personal access token for `thystra/maintenance_tracker` with *Contents: read and write* (see below) | Creates the public GitHub release and uploads the same assets |
 
 Without `APP_SIGNING_KEY` the release workflow still creates the Forgejo
 release, but the archive has no `.sig` and cannot be submitted to the App
@@ -83,7 +83,7 @@ Store.
 
 Public release downloads come from the GitHub mirror
 <https://github.com/thystra/maintenance_tracker>. Forgejo pushes every branch
-and tag there with its push mirror. `GITHUB_RELEASE_TOKEN` is required: the
+and tag there with its push mirror. `GH_RELEASE_TOKEN` is required: the
 workflow checks for it before creating any release and fails if it is missing.
 
 To create it, sign in to GitHub as `thystra`, open **Settings → Developer
@@ -97,7 +97,9 @@ and set:
 - an expiry you will renew before it passes.
 
 Then add it in Forgejo under **Settings → Actions → Secrets → Add secret** as
-`GITHUB_RELEASE_TOKEN`. Never commit it or paste it into logs or issues.
+`GH_RELEASE_TOKEN`. Never commit it or paste it into logs or issues.
+
+Forgejo rejects secret names beginning with `GITHUB_`/`GITEA_`/`FORGEJO_`, so this secret is named `GH_RELEASE_TOKEN`.
 
 App Store publish from the workflow is **off by default**. After the secrets
 above are in place, also add a repository **variable** (not a secret) under
