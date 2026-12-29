@@ -48,6 +48,12 @@ section below, so upgrades run new migrations. Versions are not tagged.
   cannot be logged, the dialog says so and saving again retries only the
   completion.
 
+### Security
+
+- Updated frontend dependencies to fix known advisories in axios, DOMPurify,
+  fast-xml-parser, minimatch and semver. The transitive webdav dependency now
+  uses a scoped override to minimatch 11.0.30.
+
 ## [0.1.28] - 2026-12-28
 
 ### Fixed
