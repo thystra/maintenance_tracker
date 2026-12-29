@@ -137,6 +137,10 @@ jobs:
       - frontend
     strategy:
       fail-fast: false
+      # Nextcloud 33 is supported upstream until 17 Feb 2027. After that date,
+      # 33 can be dropped here, and min-version in appinfo/info.xml raised to 34.
+      # Pull requests run Nextcloud 35 on all databases and 33/34 on MySQL only.
+      # Push to main, tags, scheduled runs and manual runs use the full 3x3 grid.
       matrix:
         nextcloud:
           - 33.0.10
@@ -146,6 +150,7 @@ jobs:
           - sqlite
           - pgsql
           - mysql
+        exclude: ${{ fromJSON(github.event_name == 'pull_request' && '[{"nextcloud":"33.0.10","database":"sqlite"},{"nextcloud":"33.0.10","database":"pgsql"},{"nextcloud":"34.0.5","database":"sqlite"},{"nextcloud":"34.0.5","database":"pgsql"}]' || '[]') }}
 
     steps:
       - name: Check out repository
@@ -228,6 +233,10 @@ jobs:
       - changes
     strategy:
       fail-fast: false
+      # Nextcloud 33 is supported upstream until 17 Feb 2027. After that date,
+      # 33 can be dropped here, and min-version in appinfo/info.xml raised to 34.
+      # Pull requests run Nextcloud 35 on all databases and 33/34 on MySQL only.
+      # Push to main, tags, scheduled runs and manual runs use the full 3x3 grid.
       matrix:
         nextcloud:
           - 33.0.10
@@ -237,6 +246,7 @@ jobs:
           - sqlite
           - pgsql
           - mysql
+        exclude: ${{ fromJSON(github.event_name == 'pull_request' && '[{"nextcloud":"33.0.10","database":"sqlite"},{"nextcloud":"33.0.10","database":"pgsql"},{"nextcloud":"34.0.5","database":"sqlite"},{"nextcloud":"34.0.5","database":"pgsql"}]' || '[]') }}
 
     # The job always runs so its check reports; without upgrade-relevant
     # changes its steps are skipped and it passes in seconds.
