@@ -243,17 +243,15 @@ GITHUB_RELEASE_TOKEN='' GH_MODE=new bash "$root/scripts/publish-github-release.s
 [ ! -s "$MOCK_LOG" ]
 
 # Workflow wiring: GitHub release after the Forgejo release, App Store after GitHub, GitHub download URL.
-python3 - "$root" <<'CHECK'
-from pathlib import Path
-import sys
-s=(Path(sys.argv[1])/'.forgejo/workflows/release.yml').read_text()
-forgejo=s.index('scripts/publish-forgejo-release.sh')
-github=s.index('scripts/publish-github-release.sh')
-appstore=s.index('scripts/publish-appstore.sh')
-assert forgejo < github < appstore
-assert 'secrets.GITHUB_RELEASE_TOKEN' in s
-assert 'download="https://github.com/thystra/maintenance_tracker/releases/download/$TAG/' in s
-assert '$SERVER/$REPO/releases/download' not in s
-assert 'COMMIT: ' + '$' + '{{ needs.frontend.outputs.commit }}' in s
-CHECK
+# The PHP release image has no Python, so check with shell tools only.
+wf="$root/.forgejo/workflows/release.yml"
+forgejo_line="$(grep -n 'scripts/publish-forgejo-release.sh' "$wf" | head -1 | cut -d: -f1)"
+github_line="$(grep -n 'scripts/publish-github-release.sh' "$wf" | head -1 | cut -d: -f1)"
+appstore_line="$(grep -n 'scripts/publish-appstore.sh' "$wf" | head -1 | cut -d: -f1)"
+[ -n "$forgejo_line" ] && [ -n "$github_line" ] && [ -n "$appstore_line" ]
+[ "$forgejo_line" -lt "$github_line" ] && [ "$github_line" -lt "$appstore_line" ]
+grep -q 'secrets.GITHUB_RELEASE_TOKEN' "$wf"
+grep -Fq 'download="https://github.com/thystra/maintenance_tracker/releases/download/$TAG/' "$wf"
+if grep -Fq '$SERVER/$REPO/releases/download' "$wf"; then exit 1; fi
+grep -Fq 'COMMIT: ${{ needs.frontend.outputs.commit }}' "$wf"
 echo 'GitHub release publication self-tests passed (mock transport only).'
