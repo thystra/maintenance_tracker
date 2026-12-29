@@ -17,6 +17,7 @@ final class EditHistoryService {
 	public function __construct(
 		private EditHistoryRepository $repository,
 		private ITimeFactory $timeFactory,
+		private CurrentUser $currentUser,
 	) {
 	}
 
@@ -33,7 +34,7 @@ final class EditHistoryService {
 			$context->workspace()->getId(),
 			$type,
 			$uuid,
-			$context->actorUid(),
+			$this->currentUser->uid(),
 			$editedAt ?? $this->timeFactory->getTime(),
 			EditHistoryPolicy::encodeChanges($changes),
 		);

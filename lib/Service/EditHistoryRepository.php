@@ -15,7 +15,7 @@ use OCP\IDBConnection;
 /**
  * Append-only repository for field-level entry edit history.
  */
-final class EditHistoryRepository {
+class EditHistoryRepository {
 	public function __construct(private IDBConnection $db) {
 	}
 

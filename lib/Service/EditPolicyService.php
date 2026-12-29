@@ -17,7 +17,6 @@ use OCP\AppFramework\Utility\ITimeFactory;
 final class EditPolicyService {
 	public function __construct(
 		private EditPolicyRepository $repository,
-		private AuditService $audit,
 		private ChangeJournal $journal,
 		private ITimeFactory $timeFactory,
 	) {
@@ -72,8 +71,7 @@ final class EditPolicyService {
 			$revision = $expectedRevision + 1;
 		}
 
-		$this->journal->record($workspaceId, 'edit_policy', $context->workspace()->getUuid(), 'upsert', $revision, $now);
-		$this->audit->record($context, 'edit_policy.updated', $context->workspace()->getUuid(), [
+		$this->journal->record($workspaceId, 'edit_policy', $context->workspace()->getUuid(), 'upsert', $revision, $now, 'edit_policy.updated', [
 			'mode' => $validated['mode'],
 			'windowDays' => $validated['windowDays'],
 		]);

@@ -171,7 +171,7 @@ final class CostService {
 			'incurredOn' => (string)$row['incurred_on'],
 			'category' => (string)$row['category'],
 			'description' => (string)$row['description'],
-			'amount' => CostPolicy::formatMinor((int)$row['amount_minor'], (string)$row['currency']),
+			'amount' => CostPolicy::formatAmount((int)$row['amount_minor'], (string)$row['currency']),
 			'currency' => (string)$row['currency'],
 			'notes' => $row['notes'],
 		];
