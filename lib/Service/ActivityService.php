@@ -43,7 +43,6 @@ final class ActivityService {
 		private EditPolicyService $editPolicy,
 		private EditHistoryService $editHistory,
 		private ActivityEditRepository $editRepo,
-		private AuditService $audit,
 		private UuidGenerator $uuidGenerator,
 	) {}
 
@@ -183,7 +182,7 @@ final class ActivityService {
 				if ($meter->getAssetId() !== $a->getAssetId()) {
 					throw new ValidationException('meterUuid must belong to the activity asset');
 				}
-				$conv = $this->meterValues->convert($meter->getDimension(), $rawMeter['value'], $rawMeter['unit']);
+				$conv = $this->meterValues->toCanonical($meter->getDimension(), $rawMeter['value'], $rawMeter['unit']);
 				$prev = $byMeterUuid[$meterUuid] ?? null;
 				if (
 					$prev !== null
@@ -275,7 +274,6 @@ final class ActivityService {
 		$diff = EditHistoryPolicy::buildDiff($before, $after);
 		if ($diff !== []) {
 			$this->editHistory->record($context, 'activity', $a->getUuid(), $diff, $now);
-			$this->audit->record($context, 'activity.updated', $a->getUuid());
 		}
 		$edits = $this->editHistory->latestByUuid($wsId, 'activity', [$a->getUuid()]);
 		return $this->toApi($context, $a, $edits[$a->getUuid()] ?? null);

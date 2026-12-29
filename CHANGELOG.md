@@ -24,6 +24,7 @@ section below, so upgrades run new migrations. Versions are not tagged.
 ### Fixed
 
 - Clicking task, fill-up, cost, meter, vendor, part, or settings list rows no longer triggers `NcListItem`'s default `href="#"` fallback and jumps back to the dashboard.
+- Fixed internal server errors when editing maintenance entries, fill-ups and costs, and when changing the editing policy. Edit history now records the signed-in user.
 
 ## [0.1.30] - 2026-12-28
 
