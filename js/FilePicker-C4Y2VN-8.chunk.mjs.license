@@ -3,6 +3,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 SPDX-License-Identifier: MIT
 SPDX-FileCopyrightText: @nextcloud/dialogs developers
 SPDX-FileCopyrightText: Arnout Kazemier
+SPDX-FileCopyrightText: David Myers <hello@davidmyers.dev>
 SPDX-FileCopyrightText: Nextcloud GmbH and Nextcloud contributors
 SPDX-FileCopyrightText: Perry Mitchell <perry@perrymitchell.net>
 SPDX-FileCopyrightText: Sindre Sorhus
@@ -37,6 +38,9 @@ This file is generated from multiple sources. Included packages:
 - p-timeout
 	- version: 7.0.1
 	- license: MIT
+- vite-plugin-node-polyfills
+	- version: 0.28.0
+	- license: MIT
 - webdav
-	- version: 5.10.0
+	- version: 5.12.1
 	- license: MIT
