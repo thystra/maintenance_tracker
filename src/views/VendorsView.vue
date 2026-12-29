@@ -153,7 +153,7 @@ onMounted(load)
 						:name="vendor.name"
 						:active="expanded === vendor.uuid"
 						:forceDisplayActions="true"
-						@click="expanded = expanded === vendor.uuid ? null : vendor.uuid">
+						@click.prevent="expanded = expanded === vendor.uuid ? null : vendor.uuid">
 						<template #subname>
 							{{ [vendor.contactName, vendor.phone, vendor.website ? host(vendor.website) : null].filter(Boolean).join(' · ') }}
 						</template>

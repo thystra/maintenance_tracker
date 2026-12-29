@@ -134,7 +134,8 @@ onMounted(load)
 					:key="member.userUid"
 					:name="member.userUid"
 					:forceDisplayActions="true"
-					compact>
+					compact
+					@click.prevent>
 					<template #icon>
 						<NcAvatar :user="member.userUid" :size="32" hideStatus />
 					</template>

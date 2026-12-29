@@ -97,7 +97,7 @@ function choose(uuid: string) {
 				:name="workspace.name"
 				:active="workspace.uuid === activeWorkspace?.uuid"
 				compact
-				@click="workspace.uuid === activeWorkspace?.uuid ? undefined : choose(workspace.uuid)">
+				@click.prevent="workspace.uuid === activeWorkspace?.uuid ? undefined : choose(workspace.uuid)">
 				<template #icon>
 					<NcIconSvgWrapper :path="workspace.kind === 'personal' ? mdiAccountOutline : mdiAccountGroupOutline" />
 				</template>

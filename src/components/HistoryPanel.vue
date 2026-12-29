@@ -60,7 +60,13 @@ async function remove(): Promise<void> {
 			<li v-for="activity in activities" :key="activity.uuid" class="timeline__entry">
 				<div class="timeline__head">
 					<div>
-						<strong>{{ activity.items.map((item) => item.title).join(', ') }}</strong>
+						<RouterLink
+							v-if="assetUuid"
+							class="timeline__link"
+							:to="{ name: 'log-detail', params: { uuid: assetUuid, activityUuid: activity.uuid } }">
+							<strong>{{ activity.items.map((item) => item.title).join(', ') }}</strong>
+						</RouterLink>
+						<strong v-else>{{ activity.items.map((item) => item.title).join(', ') }}</strong>
 						<span class="muted"> · {{ formatDate(activity.performedAt) }}</span>
 						<span
 							v-if="(activity.evidenceCount ?? 0) > 0 && filesFor !== activity.uuid"
@@ -93,6 +99,9 @@ async function remove(): Promise<void> {
 						</NcButton>
 					</div>
 				</div>
+				<p v-if="activity.lastEditedAt" class="timeline__edited muted">
+					{{ t('maintenance_tracker', 'Edited {date} by {user}', { date: formatDate(activity.lastEditedAt), user: activity.lastEditedBy ?? '' }) }}
+				</p>
 				<p v-if="activity.summary" class="timeline__text">
 					{{ activity.summary }}
 				</p>
@@ -153,6 +162,21 @@ async function remove(): Promise<void> {
 
 .timeline__actions {
 	display: flex;
+}
+
+.timeline__link {
+	color: inherit;
+	text-decoration: none;
+}
+
+.timeline__link:hover,
+.timeline__link:focus-visible {
+	text-decoration: underline;
+}
+
+.timeline__edited {
+	margin: 2px 0 0;
+	font-size: 12px;
 }
 
 .timeline__text {
