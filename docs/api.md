@@ -967,7 +967,8 @@ All endpoints take `?workspace=<uuid>`. Capability `evidence-files` is advertise
 
 - `GET /evidence-folder`: the workspace folder as seen by you: `available`, `path`, `writable`, `ownerUid`, `freeBytes`, `quotaLimited`, `reason`. It never creates anything.
 - `POST /evidence-folder/upload-target` with `{"target":{"targetType","targetUuid","fileName"}}` (Contributor+): ensures the workspace and asset folders and returns the fields above plus `fileName` (collision-resistant) and `uploadPath`. `PUT` the bytes to `remote.php/dav/files/<you><uploadPath>` with `If-None-Match: *`, then attach.
-- `GET /evidence?targetType=asset|activity|cost&targetUuid=<uuid>`: active evidence for a target.
+- `GET /evidence?targetType=asset|activity|cost|fuel|work_definition&targetUuid=<uuid>`: active evidence for a target. `work_definition` (0.1.30) is a task, so a manual or spec photo can be attached to the task itself.
+- Since 0.1.30, each item in `GET /assets/{assetUuid}/activities`, `GET /assets/{assetUuid}/fuel` and `GET /assets/{assetUuid}/costs` carries `evidenceCount`, the number of active evidence records linked to it.
 - `POST /evidence` with `{"evidence":{"uuid","kind","title?","path"|"fileId","notes?","links":[{"targetType","targetUuid"}]}}` (Contributor+): 201, idempotent by UUID. A file that is already active evidence in the workspace returns 412.
 - `GET /evidence/{uuid}`, `PATCH /evidence/{uuid}` with `{"expectedRevision","evidence":{"kind?","title?","notes?"}}`, and `DELETE /evidence/{uuid}?expectedRevision=` (archive). Editing and archiving are allowed for the attaching Contributor, or for Owner/Manager.
 - `POST /evidence/{uuid}/links` with `{"targetType","targetUuid"}`, and `DELETE /evidence/{uuid}/links/{targetType}/{targetUuid}`. The last link cannot be removed; archive instead.

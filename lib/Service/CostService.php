@@ -32,6 +32,7 @@ final class CostService {
 		private UuidGenerator $uuidGenerator,
 		private ChangeJournal $journal,
 		private ITimeFactory $timeFactory,
+		private EvidenceRepository $evidence,
 	) {
 	}
 
@@ -92,8 +93,10 @@ final class CostService {
 	/** @return array<string,mixed> */
 	public function listForAsset(WorkspaceContext $context, string $assetUuid): array {
 		$asset = $this->assets->find($context, $assetUuid);
-		$rows = $this->repository->findActive($context->workspace()->getId(), $asset->getId());
-		$items = array_map(fn (array $row): array => $this->toApi($row), $rows);
+		$workspaceId = $context->workspace()->getId();
+		$rows = $this->repository->findActive($workspaceId, $asset->getId());
+		$counts = $this->evidence->countActiveForTargets($workspaceId, 'cost', array_map(static fn (array $row): int => (int)$row['id'], $rows));
+		$items = array_map(fn (array $row): array => $this->toApi($row) + ['evidenceCount' => $counts[(int)$row['id']] ?? 0], $rows);
 		return ['assetUuid' => $asset->getUuid(), 'items' => $items, 'totals' => CostPolicy::totals($items), 'settings' => $this->settings($context)];
 	}
 

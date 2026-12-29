@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\MaintenanceTracker\Service;
 
 use OCA\MaintenanceTracker\Db\ActivityMapper;
+use OCA\MaintenanceTracker\Db\WorkDefinitionMapper;
 use OCA\MaintenanceTracker\Exception\AccessDeniedException;
 use OCA\MaintenanceTracker\Exception\NotFoundException;
 use OCA\MaintenanceTracker\Exception\RevisionConflictException;
@@ -45,6 +46,7 @@ final class EvidenceService {
 		private ActivityMapper $activities,
 		private CostRepository $costs,
 		private FuelRepository $fuel,
+		private WorkDefinitionMapper $definitions,
 		private AuthorizationCatalog $authorization,
 		private IRootFolder $rootFolder,
 		private IPreview $preview,
@@ -478,6 +480,13 @@ final class EvidenceService {
 					throw new NotFoundException('Fuel ticket not found');
 				}
 				return ['type' => 'fuel', 'id' => (int)$ticket['id'], 'uuid' => $uuid, 'assetId' => (int)$ticket['asset_id']];
+			case 'work_definition':
+				try {
+					$definition = $this->definitions->findByUuid($workspaceId, $uuid, $includeArchived);
+				} catch (DoesNotExistException) {
+					throw new NotFoundException('Task not found');
+				}
+				return ['type' => 'work_definition', 'id' => $definition->getId(), 'uuid' => $uuid, 'assetId' => $definition->getAssetId()];
 			default:
 				$cost = $this->costs->findByUuid($workspaceId, $uuid, $includeArchived);
 				if ($cost === null) {
@@ -492,6 +501,7 @@ final class EvidenceService {
 			'asset' => 'maint_assets',
 			'activity' => 'maint_activities',
 			'fuel' => 'maint_fuel',
+			'work_definition' => 'maint_work_defs',
 			default => 'maint_costs',
 		}, $id);
 	}

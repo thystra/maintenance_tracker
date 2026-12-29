@@ -38,12 +38,16 @@ final class ActivityService {
 		private ActivityPartService $activityParts,
 		private ChangeJournal $journal,
 		private ITimeFactory $timeFactory,
+		private EvidenceRepository $evidence,
 	) {}
 
 	/** @return list<array<string,mixed>> */
 	public function list(WorkspaceContext $context, string $assetUuid): array {
 		$asset = $this->assets->find($context, $assetUuid);
-		return array_map(fn(Activity $a): array => $this->toApi($context, $a), $this->mapper->findForAsset($context->workspace()->getId(), $asset->getId()));
+		$workspaceId = $context->workspace()->getId();
+		$activities = $this->mapper->findForAsset($workspaceId, $asset->getId());
+		$counts = $this->evidence->countActiveForTargets($workspaceId, 'activity', array_map(fn(Activity $a): int => $a->getId(), $activities));
+		return array_map(fn(Activity $a): array => $this->toApi($context, $a) + ['evidenceCount' => $counts[$a->getId()] ?? 0], $activities);
 	}
 
 	/** @return array<string,mixed> */

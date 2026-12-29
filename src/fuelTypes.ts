@@ -82,6 +82,8 @@ export interface FuelTicket {
 	notes: string | null
 	revision: number
 	segment?: FuelSegment | null
+	/** Active receipts and attachments linked to this fill-up (list endpoint only). */
+	evidenceCount?: number
 }
 
 export interface FuelTicketList { assetUuid: string, items: FuelTicket[], openFills: number, settings: FuelSettings, regimes: FuelRegime[] }

@@ -413,6 +413,15 @@ onMounted(async () => {
 							:forceDisplayActions="true">
 							<template #subname>
 								{{ detailText(ticket) }}
+								<span
+									v-if="(ticket.evidenceCount ?? 0) > 0 && filesFor !== ticket.uuid"
+									class="attachment-indicator"
+									role="img"
+									:aria-label="n('maintenance_tracker', '%n attachment', '%n attachments', ticket.evidenceCount ?? 0)"
+									:title="n('maintenance_tracker', '%n attachment', '%n attachments', ticket.evidenceCount ?? 0)">
+									<NcIconSvgWrapper :path="mdiPaperclip" :size="16" />
+									<span aria-hidden="true">{{ ticket.evidenceCount }}</span>
+								</span>
 							</template>
 							<template #details>
 								<span class="economy">{{ economyText(ticket) }}</span>
@@ -440,7 +449,12 @@ onMounted(async () => {
 							</template>
 						</NcListItem>
 						<li v-if="filesFor === ticket.uuid" class="files">
-							<EvidencePanel targetType="fuel" :targetUuid="ticket.uuid" compact />
+							<EvidencePanel
+								targetType="fuel"
+								:targetUuid="ticket.uuid"
+								:assetUuid="assetUuid"
+								compact
+								@changed="load" />
 						</li>
 					</template>
 				</ul>
@@ -578,6 +592,16 @@ onMounted(async () => {
 	.files {
 		padding: 8px 4px 12px;
 	}
+}
+
+.attachment-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-inline-start: 6px;
+	color: var(--color-text-maxcontrast);
+	vertical-align: middle;
+	white-space: nowrap;
 }
 
 .muted {

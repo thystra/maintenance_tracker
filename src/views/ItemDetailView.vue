@@ -386,6 +386,7 @@ onMounted(load)
 				<HistoryPanel
 					v-else-if="activeTab === 'history'"
 					:activities="activities"
+					:assetUuid="asset.uuid"
 					@changed="load" />
 				<ReadingsPanel
 					v-else-if="activeTab === 'readings'"

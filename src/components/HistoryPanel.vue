@@ -14,11 +14,11 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import ConfirmDialog from './ConfirmDialog.vue'
 import EvidencePanel from './EvidencePanel.vue'
 import { errorMessage, formatDate } from '../format.ts'
-import { t } from '../l10n.ts'
+import { n, t } from '../l10n.ts'
 import { archiveActivity } from '../services/api.ts'
 import { can } from '../store.ts'
 
-defineProps<{ activities: Activity[] }>()
+defineProps<{ activities: Activity[], assetUuid?: string }>()
 const emit = defineEmits<{ (event: 'changed'): void }>()
 
 const filesFor = ref<string | null>(null)
@@ -62,6 +62,15 @@ async function remove(): Promise<void> {
 					<div>
 						<strong>{{ activity.items.map((item) => item.title).join(', ') }}</strong>
 						<span class="muted"> · {{ formatDate(activity.performedAt) }}</span>
+						<span
+							v-if="(activity.evidenceCount ?? 0) > 0 && filesFor !== activity.uuid"
+							class="attachment-indicator"
+							role="img"
+							:aria-label="n('maintenance_tracker', '%n attachment', '%n attachments', activity.evidenceCount ?? 0)"
+							:title="n('maintenance_tracker', '%n attachment', '%n attachments', activity.evidenceCount ?? 0)">
+							<NcIconSvgWrapper :path="mdiPaperclip" :size="16" />
+							<span aria-hidden="true">{{ activity.evidenceCount }}</span>
+						</span>
 					</div>
 					<div class="timeline__actions">
 						<NcButton
@@ -104,7 +113,9 @@ async function remove(): Promise<void> {
 					v-if="filesFor === activity.uuid"
 					targetType="activity"
 					:targetUuid="activity.uuid"
-					compact />
+					:assetUuid="assetUuid"
+					compact
+					@changed="emit('changed')" />
 			</li>
 		</ol>
 		<ConfirmDialog
@@ -156,5 +167,15 @@ async function remove(): Promise<void> {
 
 .muted {
 	color: var(--color-text-maxcontrast);
+}
+
+.attachment-indicator {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-inline-start: 6px;
+	color: var(--color-text-maxcontrast);
+	vertical-align: middle;
+	white-space: nowrap;
 }
 </style>

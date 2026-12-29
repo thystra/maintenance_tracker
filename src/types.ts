@@ -255,6 +255,8 @@ export interface Activity {
 	createdAt: string
 	updatedAt: string
 	deletedAt: string | null
+	/** Active photos and attachments linked to this record (list endpoint only). */
+	evidenceCount?: number
 }
 export interface ActivityList { workspace: string, items: Activity[] }
 export interface CreateActivityItem { uuid: string, definitionUuid?: string | null, componentUuid?: string | null, title?: string, kind?: string, notes?: string | null }
