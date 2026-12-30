@@ -117,7 +117,8 @@ import sys
 p=Path(sys.argv[1]); s=p.read_text()
 old='["dom", "libxml", "mbstring", "xml", "xmlwriter", "zip"]'
 if old not in s: raise SystemExit('qualified extension invariant missing')
-p.write_text(s.replace(old, '["dom", "libxml", "mbstring", "xml", "xmlwriter"]', 1))
+# Remove the check from every PHP job so routine CI no longer enforces ext-zip.
+p.write_text(s.replace(old, '["dom", "libxml", "mbstring", "xml", "xmlwriter"]'))
 PY
 expect_rejected 'PHP CI without ext-zip enforcement' 'Routine PHP CI must fail closed unless the qualified image provides ext-zip.' "$tmp/image-zip-extension.out"
 

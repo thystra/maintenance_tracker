@@ -91,7 +91,7 @@ unchanged Nextcloud v1 harness therefore retains its original build provenance.
 
 | Toolchain | Mutable discovery tag | Immutable routine-CI identity | Build source revision |
 | --- | --- | --- | --- |
-| PHP 8.5 (shared) | `forgejo.argentwolf.org/alan/ci-images/ci-php:8.5-v1` | `forgejo.argentwolf.org/alan/ci-images/ci-php@sha256:dd670eb2622646146354b2f98a07188043fc1ab4525341f9f74e493e2d668847` | `e421fbf2b816b23f685052806596e536f4e64056` |
+| PHP 8.5 | `forgejo.argentwolf.org/alan/ci-images/ci-php:8.5-v1` | `forgejo.argentwolf.org/alan/ci-images/ci-php@sha256:dd670eb2622646146354b2f98a07188043fc1ab4525341f9f74e493e2d668847` | `e421fbf2b816b23f685052806596e536f4e64056` |
 | PHP 8.6 canary (shared) | `forgejo.argentwolf.org/alan/ci-images/ci-php:8.6-v1` | `forgejo.argentwolf.org/alan/ci-images/ci-php@sha256:86f977a403efab38154713c879f4da6ef81eb01c4caa19f226f5b5d2a8ea44e1` | `e421fbf2b816b23f685052806596e536f4e64056` |
 | Nextcloud harness | `forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-nextcloud:v1` | `forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-nextcloud@sha256:3eea2dd55afb6004f7d8721a5c9e497cccc1e53ce476e997706aa9222d885d2c` | `4ac2406a87aa4070ed50e3e8164b593699f4d470` |
 
