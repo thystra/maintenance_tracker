@@ -10,9 +10,8 @@ declare(strict_types=1);
 namespace OCA\MaintenanceTracker\Migration;
 
 use Closure;
-use OCA\MaintenanceTracker\Service\UuidGenerator;
+use OCA\MaintenanceTracker\Service\GasStationBackfill;
 use OCP\DB\ISchemaWrapper;
-use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\DB\Types;
 use OCP\IDBConnection;
 use OCP\Migration\Attributes\AddColumn;
@@ -71,82 +70,11 @@ final class Version1250Date20261228110000 extends SimpleMigrationStep {
 	}
 
 	public function postSchemaChange(IOutput $output, Closure $schemaClosure, array $options): void {
-		$q = $this->db->getQueryBuilder();
-		$q->selectDistinct('workspace_id', 'station')
-			->from('maint_fuel')
-			->where($q->expr()->isNotNull('station'))
-			->andWhere($q->expr()->neq('station', $q->createNamedParameter('', IQueryBuilder::PARAM_STR)))
-			->andWhere($q->expr()->isNull('station_id'));
-		$res = $q->executeQuery();
-		$pairs = [];
-		try {
-			while (($row = $res->fetchAssociative()) !== false) {
-				$raw = (string)$row['station'];
-				$trimmed = trim($raw, " \n\r\t\v\0");
-				if ($trimmed === '') {
-					continue;
-				}
-				$pairs[] = ['workspaceId' => (int)$row['workspace_id'], 'raw' => $raw, 'name' => mb_substr($trimmed, 0, 255)];
-			}
-		} finally {
-			$res->closeCursor();
-		}
-
-		if ($pairs === []) {
-			return;
-		}
-
-		$now = time();
-		$uuids = new UuidGenerator();
-		$stationCache = [];
-
-		foreach ($pairs as $pair) {
-			$wsId = $pair['workspaceId'];
-			$name = $pair['name'];
-			$key = $wsId . '|' . mb_strtolower($name);
-
-			if (!isset($stationCache[$key])) {
-				$lookup = $this->db->getQueryBuilder();
-				$lookup->select('id', 'name')
-					->from('maint_gas_stations')
-					->where($lookup->expr()->eq('workspace_id', $lookup->createNamedParameter($wsId, IQueryBuilder::PARAM_INT)))
-					->andWhere($lookup->expr()->isNull('deleted_at'));
-				$existingRes = $lookup->executeQuery();
-				$foundId = null;
-				try {
-					while (($er = $existingRes->fetchAssociative()) !== false) {
-						if (mb_strtolower((string)$er['name']) === mb_strtolower($name)) {
-							$foundId = (int)$er['id'];
-							break;
-						}
-					}
-				} finally {
-					$existingRes->closeCursor();
-				}
-
-				if ($foundId === null) {
-					$ins = $this->db->getQueryBuilder();
-					$ins->insert('maint_gas_stations')->values([
-						'workspace_id' => $ins->createNamedParameter($wsId, IQueryBuilder::PARAM_INT),
-						'uuid' => $ins->createNamedParameter($uuids->generate(), IQueryBuilder::PARAM_STR),
-						'name' => $ins->createNamedParameter($name, IQueryBuilder::PARAM_STR),
-						'revision' => $ins->createNamedParameter(1, IQueryBuilder::PARAM_INT),
-						'created_at' => $ins->createNamedParameter($now, IQueryBuilder::PARAM_INT),
-						'updated_at' => $ins->createNamedParameter($now, IQueryBuilder::PARAM_INT),
-					]);
-					$ins->executeStatement();
-					$foundId = (int)$ins->getLastInsertId();
-				}
-				$stationCache[$key] = $foundId;
-			}
-
-			$upd = $this->db->getQueryBuilder();
-			$upd->update('maint_fuel')
-				->set('station_id', $upd->createNamedParameter($stationCache[$key], IQueryBuilder::PARAM_INT))
-				->where($upd->expr()->eq('workspace_id', $upd->createNamedParameter($wsId, IQueryBuilder::PARAM_INT)))
-				->andWhere($upd->expr()->eq('station', $upd->createNamedParameter($pair['raw'], IQueryBuilder::PARAM_STR)))
-				->andWhere($upd->expr()->isNull('station_id'));
-			$upd->executeStatement();
-		}
+		$result = (new GasStationBackfill($this->db))->run();
+		$output->info(sprintf(
+			'Maintenance Tracker gas station backfill: linked %d fuel entries, created %d gas stations.',
+			$result['linked'],
+			$result['created'],
+		));
 	}
 }
