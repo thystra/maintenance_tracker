@@ -12,6 +12,12 @@ Every change set now bumps the app version by one patch level (in
 `package-lock.json`, checked by `npm run validate:project`) and gets its own
 section below, so upgrades run new migrations. Versions are not tagged.
 
+## [0.1.34] - 2026-12-30
+
+### Fixed
+
+- Fixed the gas station migration, which selected only the workspace of each fill-up and therefore skipped every existing fill-up. Upgrading automatically links existing fill-ups to gas stations in the same workspace, reusing stations already present (including ones created since the previous upgrade) and creating any that are missing. Original station names and existing links are kept.
+
 ## [0.1.33] - 2026-12-29
 
 ### Changed
