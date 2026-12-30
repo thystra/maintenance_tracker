@@ -180,8 +180,9 @@ behavior are separate gates.
 separate Docker-in-Docker daemon through `DOCKER_HOST`; the host Docker socket is
 not exposed.
 
-Project-owned CI images under `ci/images/` separate expensive toolchain
-construction from routine behavior testing. Build and qualify those images
+Shared PHP CI images from `alan/ci-images` and the project-owned CI images
+under `ci/images/` separate expensive toolchain construction from routine
+behavior testing. Build and qualify those images
 separately; once published, routine workflows must pin the reviewed Forgejo
 registry digest rather than relying on a mutable tag. The exact qualified image
 set consumed by routine CI is recorded in `ci/images/qualified-images.json`; do

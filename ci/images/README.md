@@ -9,9 +9,23 @@ The images contain toolchains only. Application dependencies remain owned by
 `composer.lock` and `package-lock.json` and continue to be installed from the
 checked-out repository during CI.
 
+## Shared PHP images
+
+The PHP 8.5 CI and release jobs, and the informational PHP 8.6 canary, use the
+shared images built, qualified and published by
+[alan/ci-images](https://forgejo.argentwolf.org/alan/ci-images). Update those
+images in that repository, copy the published entries from its
+`qualified-images.json` into this directory's `qualified-images.json`, and pin
+the same digests in the workflows. Their source revisions refer to
+`alan/ci-images`, not to this repository.
+
+The Nextcloud integration harness image is still built and published by this
+repository as described below. The PHP definition under `php/` can still
+build a project-owned PHP image, but no workflow consumes that image now.
+
 ## Images
 
-- `ci-php:8.5-v2` — PHP 8.5, required PHP extensions including `ext-zip` and
+- Legacy project-owned `ci-php:8.5-v2` — PHP 8.5, required PHP extensions including `ext-zip` and
   `ext-mbstring`, Composer, Git, and the minimal Node runtime required by
   Forgejo JavaScript actions. The PHP 8.2 image is no longer built or used
   since the minimum PHP version was raised to 8.4. PHP 8.4 is covered by the
@@ -77,14 +91,16 @@ unchanged Nextcloud v1 harness therefore retains its original build provenance.
 
 | Toolchain | Mutable discovery tag | Immutable routine-CI identity | Build source revision |
 | --- | --- | --- | --- |
-| PHP 8.5 | `ci-php:8.5-v2` | `ci-php@sha256:5d77144ca454cd37b8df6cb2f3a084b6709928f6f3240cc280c140042c589333` | `859bae481f6135d6164476a41560c6c315cd23e1` |
-| Nextcloud harness | `ci-nextcloud:v1` | `ci-nextcloud@sha256:3eea2dd55afb6004f7d8721a5c9e497cccc1e53ce476e997706aa9222d885d2c` | `4ac2406a87aa4070ed50e3e8164b593699f4d470` |
+| PHP 8.5 | `forgejo.argentwolf.org/alan/ci-images/ci-php:8.5-v1` | `forgejo.argentwolf.org/alan/ci-images/ci-php@sha256:dd670eb2622646146354b2f98a07188043fc1ab4525341f9f74e493e2d668847` | `e421fbf2b816b23f685052806596e536f4e64056` |
+| PHP 8.6 canary (shared) | `forgejo.argentwolf.org/alan/ci-images/ci-php:8.6-v1` | `forgejo.argentwolf.org/alan/ci-images/ci-php@sha256:86f977a403efab38154713c879f4da6ef81eb01c4caa19f226f5b5d2a8ea44e1` | `e421fbf2b816b23f685052806596e536f4e64056` |
+| Nextcloud harness | `forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-nextcloud:v1` | `forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-nextcloud@sha256:3eea2dd55afb6004f7d8721a5c9e497cccc1e53ce476e997706aa9222d885d2c` | `4ac2406a87aa4070ed50e3e8164b593699f4d470` |
 
-The abbreviated repository names in the table are under
-`forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/`. Do not edit
-`qualified-images.json` to point at a new digest until the corresponding image
-definition has been built, self-tested, published, and its registry digest has
-been observed. Tags are convenient discovery labels, not CI authority.
+The shared PHP images were built and published by
+[ci-images run 1](https://forgejo.argentwolf.org/alan/ci-images/actions/runs/1).
+Do not edit `qualified-images.json` to point at a new digest until the
+corresponding image definition has been built, self-tested, published, and its
+registry digest has been observed. Tags are convenient discovery labels, not CI
+authority.
 
 Publishing is intentionally separate from pull-request execution. Forgejo
 pull-request tokens are read-only, and registry publication is a maintainer

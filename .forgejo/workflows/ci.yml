@@ -33,7 +33,7 @@ jobs:
       matrix:
         include:
           - php: '8.5'
-            image: forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-php@sha256:5d77144ca454cd37b8df6cb2f3a084b6709928f6f3240cc280c140042c589333
+            image: forgejo.argentwolf.org/alan/ci-images/ci-php@sha256:dd670eb2622646146354b2f98a07188043fc1ab4525341f9f74e493e2d668847
     container:
       image: ${{ matrix.image }}
 
@@ -80,12 +80,11 @@ jobs:
     runs-on: forgejo-workstation
     timeout-minutes: 20
     # Nextcloud 35 refuses PHP >= 8.6 (lib/versioncheck.php), so this is not a
-    # Nextcloud matrix entry. It builds the ci/images/php toolchain on PHP 8.6
-    # locally and runs the PHP lint and unit tests. Failures are reported but
-    # do not fail the workflow. See scripts/php86-canary.sh.
+    # Nextcloud matrix entry. It runs the PHP lint and unit tests on the shared
+    # PHP 8.6 image. Failures are reported but do not fail the workflow.
     continue-on-error: true
     container:
-      image: forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-nextcloud@sha256:3eea2dd55afb6004f7d8721a5c9e497cccc1e53ce476e997706aa9222d885d2c
+      image: forgejo.argentwolf.org/alan/ci-images/ci-php@sha256:86f977a403efab38154713c879f4da6ef81eb01c4caa19f226f5b5d2a8ea44e1
 
     steps:
       - name: Check out repository
@@ -93,16 +92,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify isolated Docker transport
+      - name: Verify qualified PHP 8.6 CI image
+        continue-on-error: true
         run: |
           set -euo pipefail
-          test -n "${DOCKER_HOST:-}"
-          test ! -S /var/run/docker.sock
-          docker version
+          php --version
+          actual_php="$(php -r 'echo PHP_MAJOR_VERSION . chr(46) . PHP_MINOR_VERSION;')"
+          test "$actual_php" = '8.6'
+          test "$(node --version | cut -d. -f1)" = 'v24'
+          composer --version
+          git --version
+          php -r 'foreach (["dom", "libxml", "mbstring", "xml", "xmlwriter", "zip"] as $ext) { if (!extension_loaded($ext)) { fwrite(STDERR, "Missing PHP extension: {$ext}\n"); exit(1); } }'
 
       - name: Run PHP checks on PHP 8.6
         continue-on-error: true
-        run: bash scripts/php86-canary.sh
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --no-progress --prefer-dist
+          composer test
 
   frontend:
     name: Frontend and generated assets
