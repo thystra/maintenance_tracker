@@ -176,7 +176,7 @@ expect(forgejoCi.includes('runs-on: forgejo-workstation'), 'Authoritative CI mus
 expect(!forgejoCi.includes('runs-on: ubuntu-latest'), 'Authoritative Forgejo CI must not target GitHub-hosted ubuntu-latest runners.')
 expect(forgejoCi.includes('https://data.forgejo.org/actions/checkout@'), 'Authoritative CI checkout must use an explicitly Forgejo-hosted action URL.')
 expect(qualifiedImages.schemaVersion === 2, 'Qualified CI image metadata must use the supported schema version.')
-for (const key of ['php85', 'nextcloud']) {
+for (const key of ['php85', 'php86', 'nextcloud']) {
 	expect(qualifiedImages.images?.[key] !== undefined, `Qualified CI image metadata must define ${key}.`)
 }
 for (const [key, image] of Object.entries(qualifiedImages.images ?? {})) {

@@ -178,12 +178,10 @@ informational: `continue-on-error` keeps a canary failure from failing the
 workflow. Nextcloud 35 does not support PHP 8.6 (its `lib/versioncheck.php`
 refuses PHP >= 8.6), so the Nextcloud integration and upgrade matrices stay on
 the PHP bundled in the official Nextcloud images, and `appinfo/info.xml` keeps
-`php max-version="8.5"`. No qualified PHP 8.6 CI image is published yet, so
-`scripts/php86-canary.sh` builds `ci/images/php/Dockerfile` on PHP
-8.6.1-nts-bookworm on the runner's isolated Docker daemon and never pushes it.
-The official PHP 8.6 images no longer ship `ext-mbstring`, so that Dockerfile
-now compiles `mbstring` as well as `zip`; the published 8.5 image is
-unchanged.
+`php max-version="8.5"`. The canary runs directly in the shared PHP 8.6 image from
+[alan/ci-images](https://forgejo.argentwolf.org/alan/ci-images), pinned by
+digest. That image includes `ext-mbstring`, which the official PHP 8.6 images
+no longer ship.
 
 PHP 8.6 changed the default of `trim()` so that it also strips form feed
 (byte 0x0C). Application code therefore passes an explicit character list to

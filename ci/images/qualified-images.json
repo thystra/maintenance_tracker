@@ -2,11 +2,18 @@
   "schemaVersion": 2,
   "images": {
     "php85": {
-      "tag": "forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-php:8.5-v2",
-      "digest": "sha256:5d77144ca454cd37b8df6cb2f3a084b6709928f6f3240cc280c140042c589333",
-      "reference": "forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-php@sha256:5d77144ca454cd37b8df6cb2f3a084b6709928f6f3240cc280c140042c589333",
-      "sourceRevision": "859bae481f6135d6164476a41560c6c315cd23e1",
-      "label": "PHP 8.5"
+      "tag": "forgejo.argentwolf.org/alan/ci-images/ci-php:8.5-v1",
+      "digest": "sha256:dd670eb2622646146354b2f98a07188043fc1ab4525341f9f74e493e2d668847",
+      "reference": "forgejo.argentwolf.org/alan/ci-images/ci-php@sha256:dd670eb2622646146354b2f98a07188043fc1ab4525341f9f74e493e2d668847",
+      "sourceRevision": "e421fbf2b816b23f685052806596e536f4e64056",
+      "label": "PHP 8.5 (shared)"
+    },
+    "php86": {
+      "tag": "forgejo.argentwolf.org/alan/ci-images/ci-php:8.6-v1",
+      "digest": "sha256:86f977a403efab38154713c879f4da6ef81eb01c4caa19f226f5b5d2a8ea44e1",
+      "reference": "forgejo.argentwolf.org/alan/ci-images/ci-php@sha256:86f977a403efab38154713c879f4da6ef81eb01c4caa19f226f5b5d2a8ea44e1",
+      "sourceRevision": "e421fbf2b816b23f685052806596e536f4e64056",
+      "label": "PHP 8.6 canary (shared)"
     },
     "nextcloud": {
       "tag": "forgejo.argentwolf.org/alan/maintenance_tracker_for_nextcloud/ci-nextcloud:v1",
